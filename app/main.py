@@ -199,7 +199,6 @@ def seed_initial_data_if_empty():
 seed_initial_data_if_empty()
 
 
-@app.get("/")
 import asyncio
 from app.services.ai_job_agent import run_ai_job_agent_sync
 
@@ -228,6 +227,7 @@ def trigger_ai_job_agent_sync():
     return run_ai_job_agent_sync(DB_PATH)
 
 
+@app.get("/")
 def read_root():
     return {"status": "ok", "database": "sqlite_connected", "message": "Sabka Rozgar Real-DB Backend is live!"}
 
@@ -819,3 +819,4 @@ def get_my_applications(current_user: dict = Depends(get_current_user)):
         return {"items": items, "total": len(items)}
     finally:
         conn.close()
+
