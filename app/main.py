@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
@@ -8,6 +8,59 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 DB_PATH = "sabka_rozgar_local.db"
+
+
+import smtplib
+import random
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from datetime import datetime, timedelta
+
+def ensure_otp_columns():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+    if "otp_code" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN otp_code TEXT")
+    if "otp_expires_at" not in cols:
+        c.execute("ALTER TABLE users ADD COLUMN otp_expires_at TEXT")
+    conn.commit()
+    conn.close()
+
+try:
+    ensure_otp_columns()
+except Exception:
+    pass
+
+def send_otp_email(to_email: str, otp: str) -> bool:
+    smtp_email = os.getenv("SMTP_EMAIL", "").strip()
+    smtp_password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
+    if not smtp_email or not smtp_password:
+        print("SMTP credentials missing in environment!")
+        return False
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"{otp} is your Sabka Rozgar verification code"
+    msg["From"] = f"Sabka Rozgar <{smtp_email}>"
+    msg["To"] = to_email
+    html = f"""
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="color:#1e3a8a;margin-top:0;">Sabka Rozgar Email Verification</h2>
+      <p style="font-size:15px;color:#334155;">Namaste! Apna account verify karne ke liye neeche diya gaya 6-ankon ka OTP darj karein:</p>
+      <div style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#0f172a;background:#f1f5f9;padding:16px;text-align:center;border-radius:8px;margin:20px 0;">
+        {otp}
+      </div>
+      <p style="font-size:13px;color:#64748b;">Yeh OTP agle 10 minute tak valid hai. Agar aapne yeh request nahi ki hai, to is email ko ignore karein.</p>
+    </div>
+    """
+    msg.attach(MIMEText(html, "html"))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(smtp_email, smtp_password)
+            server.sendmail(smtp_email, to_email, msg.as_string())
+        return True
+    except Exception as e:
+        print(f"SMTP Error: {e}")
+        return False
 
 app = FastAPI(
     title="Sabka Rozgar Real-DB Backend",
@@ -235,52 +288,36 @@ def read_root():
 # ==================== AUTH ENDPOINTS ====================
 
 @app.post("/api/v1/auth/register")
-@app.post("/auth/register")
-def register_user(payload: dict):
-    email = (payload.get("email") or "").strip().lower()
-    password = payload.get("password") or ""
-    role = payload.get("role") or "candidate"
-    preferred_lang = payload.get("preferred_lang") or "hi"
-    phone_e164 = payload.get("phone_number") or payload.get("phone_e164")
-
-    if not email or not password:
-        raise HTTPException(status_code=400, detail="Email and password are required.")
-
-    conn = get_conn()
-    try:
-        existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
-        if existing:
-            raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
-
-        now = datetime.utcnow().isoformat()
-        cur = conn.execute(
-            """
-            INSERT INTO users (
-                email, password_hash, phone_e164, role, preferred_lang,
-                is_active, is_email_verified, failed_login_attempts, created_at
-            ) VALUES (?, ?, ?, ?, ?, 1, 1, 0, ?)
-            """,
-            (email, hash_pw(password), phone_e164, role, preferred_lang, now),
-        )
-        user_id = cur.lastrowid
-        conn.execute(
-            "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
-            (user_id, user_id, now),
-        )
-        token = create_session_token(conn, user_id)
-        return {
-            "status": "success",
-            "message": "खाता सफलतापूर्वक बन गया है!",
-            "otp": "123456",
-            "token": token,
-            "access_token": token,
-            "token_type": "bearer",
-            "user_id": str(user_id),
-            "user": {"id": str(user_id), "email": email, "role": role, "is_active": "true"},
-        }
-    finally:
+async def register_user(payload: dict):
+    email = str(payload.get("email", "")).strip().lower()
+    password = str(payload.get("password", "")).strip()
+    role = str(payload.get("role", "candidate")).strip().lower() or "candidate"
+    if not email or "@" not in email or len(password) < 4:
+        raise HTTPException(status_code=400, detail="Valid email aur kam se kam 4 akshar ka password zaroori hai.")
+    ensure_otp_columns()
+    otp = f"{random.randint(100000, 999999)}"
+    expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
+    pw_hash = hashlib.sha256(password.encode()).hexdigest()
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    existing = c.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
+    if existing and existing[1] == 1:
         conn.close()
-
+        raise HTTPException(status_code=400, detail="Yeh email pehle se registered hai. Kripya Login karein.")
+    if existing:
+        user_id = existing[0]
+        c.execute("UPDATE users SET password_hash=?, role=?, otp_code=?, otp_expires_at=?, is_email_verified=0 WHERE id=?",
+                  (pw_hash, role, otp, expires_at, user_id))
+    else:
+        c.execute("INSERT INTO users (email, password_hash, role, is_email_verified, otp_code, otp_expires_at) VALUES (?, ?, ?, 0, ?, ?)",
+                  (email, pw_hash, role, otp, expires_at))
+        user_id = c.lastrowid
+    conn.commit()
+    conn.close()
+    sent = send_otp_email(email, otp)
+    if not sent:
+        raise HTTPException(status_code=500, detail="OTP email bhejne mein samasya aayi. Kripya thodi der baad prayas karein.")
+    return {"status": "otp_sent", "message": "Aapke email par 6-ankon ka OTP bhej diya gaya hai.", "email": email, "user_id": str(user_id)}
 
 @app.post("/api/v1/auth/candidate/login")
 @app.post("/api/v1/auth/employer/login")
@@ -319,6 +356,42 @@ def login_user(payload: dict):
 
 
 @app.post("/api/v1/auth/verify-email")
+async def verify_email(payload: dict):
+    email = str(payload.get("email", "")).strip().lower()
+    code_in = str(payload.get("code", "")).strip()
+    if not code_in or len(code_in) != 6:
+        raise HTTPException(status_code=400, detail="6-ankon ka sahi OTP darj karein.")
+    ensure_otp_columns()
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    if email:
+        row = c.execute("SELECT id, email, role, otp_code, otp_expires_at FROM users WHERE email = ?", (email,)).fetchone()
+    else:
+        row = c.execute("SELECT id, email, role, otp_code, otp_expires_at FROM users WHERE otp_code = ? ORDER BY id DESC LIMIT 1", (code_in,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Galat ya samay-samapt OTP.")
+    uid, uemail, urole, db_otp, exp_str = row
+    if not db_otp or db_otp != code_in:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Galat OTP darj kiya gaya hai.")
+    if exp_str and datetime.utcnow() > datetime.fromisoformat(exp_str):
+        conn.close()
+        raise HTTPException(status_code=400, detail="OTP ki samay-seema samapt ho gayi hai. Naya OTP mangwayein.")
+    c.execute("UPDATE users SET is_email_verified=1, otp_code=NULL, otp_expires_at=NULL WHERE id=?", (uid,))
+    conn.commit()
+    conn.close()
+    tok = f"sr_tok_{uid}_{hashlib.md5((uemail + str(random.random())).encode()).hexdigest()}"
+    return {
+        "status": "success",
+        "message": "Email verified successfully!",
+        "user_id": str(uid),
+        "token": tok,
+        "access_token": tok,
+        "token_type": "bearer",
+        "user": {"id": str(uid), "email": uemail, "role": urole or "candidate", "is_active": "true"}
+    }
+
 @app.post("/api/v1/auth/verify-otp")
 def verify_email(payload: dict = None):
     conn = get_conn()
