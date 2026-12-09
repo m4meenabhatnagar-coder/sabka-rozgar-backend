@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
