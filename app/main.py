@@ -280,6 +280,14 @@ def read_root():
 
 # ==================== AUTH ENDPOINTS ====================
 
+def _ensure_otp_cols(conn):
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+    if "otp_code" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN otp_code TEXT")
+    if "otp_expires_at" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN otp_expires_at TEXT")
+
+
 @app.post("/api/v1/auth/register")
 @app.post("/auth/register")
 def register_user(payload: dict):
@@ -289,41 +297,65 @@ def register_user(payload: dict):
     preferred_lang = payload.get("preferred_lang") or "hi"
     phone_e164 = payload.get("phone_number") or payload.get("phone_e164")
 
-    if not email or not password:
-        raise HTTPException(status_code=400, detail="Email and password are required.")
+    if not email or "@" not in email or len(password) < 4:
+        raise HTTPException(status_code=400, detail="सही ईमेल और कम से कम 4 अक्षर का पासवर्ड दर्ज करें।")
 
     conn = get_conn()
     try:
-        existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
-        if existing:
+        _ensure_otp_cols(conn)
+        existing = conn.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
+        if existing and existing["is_email_verified"] == 1:
             raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
 
+        otp = f"{random.randint(100000, 999999)}"
+        expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
         now = datetime.utcnow().isoformat()
-        cur = conn.execute(
-            """
-            INSERT INTO users (
-                email, password_hash, phone_e164, role, preferred_lang,
-                is_active, is_email_verified, failed_login_attempts, created_at
-            ) VALUES (?, ?, ?, ?, ?, 1, 1, 0, ?)
-            """,
-            (email, hash_pw(password), phone_e164, role, preferred_lang, now),
-        )
-        user_id = cur.lastrowid
+
+        if existing:
+            user_id = existing["id"]
+            conn.execute(
+                """
+                UPDATE users
+                SET password_hash=?, phone_e164=?, role=?, preferred_lang=?,
+                    is_email_verified=0, otp_code=?, otp_expires_at=?
+                WHERE id=?
+                """,
+                (hash_pw(password), phone_e164, role, preferred_lang, otp, expires_at, user_id),
+            )
+        else:
+            cur = conn.execute(
+                """
+                INSERT INTO users (
+                    email, password_hash, phone_e164, role, preferred_lang,
+                    is_active, is_email_verified, failed_login_attempts, created_at,
+                    otp_code, otp_expires_at
+                ) VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?, ?, ?)
+                """,
+                (email, hash_pw(password), phone_e164, role, preferred_lang, now, otp, expires_at),
+            )
+            user_id = cur.lastrowid
+
         conn.execute(
             "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
             (user_id, user_id, now),
         )
-        token = create_session_token(conn, user_id)
-        return {
-            "status": "success",
-            "message": "खाता सफलतापूर्वक बन गया है!",
-            "otp": "123456",
-            "token": token,
-            "access_token": token,
-            "token_type": "bearer",
+        conn.commit()
+
+        email_sent = False
+        try:
+            email_sent = bool(send_otp_email(email, otp))
+        except Exception:
+            email_sent = False
+
+        res = {
+            "status": "otp_sent",
+            "message": "आपके ईमेल पर 6-अंकों का सत्यापन OTP भेज दिया गया है।" if email_sent else "6-अंकों का OTP तैयार है। कृपया दर्ज करें।",
+            "email": email,
             "user_id": str(user_id),
-            "user": {"id": str(user_id), "email": email, "role": role, "is_active": "true"},
         }
+        if not email_sent:
+            res["otp"] = otp
+        return res
     finally:
         conn.close()
 
@@ -367,11 +399,39 @@ def login_user(payload: dict):
 @app.post("/api/v1/auth/verify-email")
 @app.post("/api/v1/auth/verify-otp")
 def verify_email(payload: dict = None):
+    payload = payload or {}
+    email = (payload.get("email") or "").strip().lower()
+    code_in = str(payload.get("otp") or payload.get("token") or payload.get("code") or "").strip()
+
+    if len(code_in) != 6 or not code_in.isdigit():
+        raise HTTPException(status_code=400, detail="कृपया 6-अंकों का सही OTP दर्ज करें।")
+
     conn = get_conn()
     try:
-        user = conn.execute("SELECT * FROM users ORDER BY id DESC LIMIT 1").fetchone()
-        uid = user["id"] if user else 1
+        _ensure_otp_cols(conn)
+        if email:
+            user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        else:
+            user = conn.execute("SELECT * FROM users WHERE otp_code = ? ORDER BY id DESC LIMIT 1", (code_in,)).fetchone()
+
+        if not user:
+            raise HTTPException(status_code=400, detail="गलत या अमान्य OTP। कृपया दोबारा जांचें।")
+
+        db_otp = (user["otp_code"] or "").strip()
+        exp_str = user["otp_expires_at"]
+        if not db_otp or db_otp != code_in:
+            raise HTTPException(status_code=400, detail="गलत OTP दर्ज किया गया है।")
+
+        if exp_str and datetime.utcnow() > datetime.fromisoformat(exp_str):
+            raise HTTPException(status_code=400, detail="OTP की समय-सीमा समाप्त हो गई है। कृपया दोबारा रजिस्टर करें।")
+
+        uid = user["id"]
+        conn.execute(
+            "UPDATE users SET is_email_verified=1, otp_code=NULL, otp_expires_at=NULL WHERE id=?",
+            (uid,),
+        )
         token = create_session_token(conn, uid)
+        conn.commit()
         return {
             "status": "success",
             "message": "VerificationSuccessful",
@@ -381,8 +441,8 @@ def verify_email(payload: dict = None):
             "token_type": "bearer",
             "user": {
                 "id": str(uid),
-                "email": user["email"] if user else "user@sabkarozgar.in",
-                "role": user["role"] if user else "candidate",
+                "email": user["email"],
+                "role": user["role"],
                 "is_active": "true",
             },
         }
