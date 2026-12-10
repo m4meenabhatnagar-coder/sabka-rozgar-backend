@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import secrets
 import sqlite3
 import smtplib
@@ -344,7 +344,8 @@ def register_user(payload: dict):
         email_sent = False
         try:
             email_sent = bool(send_otp_email(email, otp))
-        except Exception:
+        except Exception as e:
+            print(f"SMTP_SEND_FAILED: {e}", flush=True)
             email_sent = False
 
         res = {
@@ -925,4 +926,5 @@ def get_my_applications(current_user: dict = Depends(get_current_user)):
         return {"items": items, "total": len(items)}
     finally:
         conn.close()
+
 
