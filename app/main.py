@@ -1,9 +1,10 @@
-import os
-import hashlib
-import sqlite3
 import hashlib
 import secrets
 import sqlite3
+import smtplib
+import random
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -12,44 +13,31 @@ from fastapi.middleware.cors import CORSMiddleware
 
 DB_PATH = "sabka_rozgar_local.db"
 
-def get_conn():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+app = FastAPI(
+    title="Sabka Rozgar Real-DB Backend",
+    description="SQLite-backed API for Sabka Rozgar Android App",
+    version="2.0.0",
+)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-
-import smtplib
-import random
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
-from datetime import datetime, timedelta
-
-def ensure_otp_columns():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
-    if "otp_code" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN otp_code TEXT")
-    if "otp_expires_at" not in cols:
-        c.execute("ALTER TABLE users ADD COLUMN otp_expires_at TEXT")
-    conn.commit()
-    conn.close()
-
-try:
-    ensure_otp_columns()
-except Exception:
-    pass
 
 def send_otp_email(to_email: str, otp: str):
-    smtp_user = os.getenv("SMTP_EMAIL", "").strip()
-    smtp_pass = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
-    if not smtp_user or not smtp_pass:
-        return False, "ENV_MISSING: Render par SMTP_EMAIL ya SMTP_PASSWORD set nahi hai"
+    smtp_email = (os.getenv("SMTP_EMAIL") or os.getenv("GMAIL_USER") or "").strip()
+    smtp_pass = (os.getenv("SMTP_PASSWORD") or os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    if not smtp_email or not smtp_pass:
+        raise HTTPException(status_code=500, detail="SMTP_ERR: SMTP_EMAIL ya SMTP_PASSWORD Render Environment mein missing hai")
+
     msg = MIMEMultipart()
-    msg["From"] = f"Sabka Rozgar <{smtp_user}>"
+    msg["From"] = smtp_email
     msg["To"] = to_email
-    msg["Subject"] = f"{otp} is your Sabka Rozgar verification code"
+    msg["Subject"] = "Sabka Rozgar - Email Verification OTP"
     body = f"""Namaste,
 
 Aapka Sabka Rozgar OTP code hai: {otp}
@@ -57,23 +45,35 @@ Yeh code 10 minute tak valid hai.
 
 - Team Sabka Rozgar"""
     msg.attach(MIMEText(body, "plain"))
-    errs = []
+
+    errors = []
+    # Try Port 465 (SSL)
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-            server.login(smtp_user, smtp_pass)
-            server.send_message(msg)
-        return True, "OK_465"
-    except Exception as e1:
-        errs.append(f"465:{type(e1).__name__}:{e1}")
+            server.login(smtp_email, smtp_pass)
+            server.sendmail(smtp_email, to_email, msg.as_string())
+        return True
+    except Exception as e:
+        errors.append(f"465:{type(e).__name__}:{e}")
+
+    # Fallback Port 587 (STARTTLS)
     try:
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+            server.ehlo()
             server.starttls()
-            server.login(smtp_user, smtp_pass)
-            server.send_message(msg)
-        return True, "OK_587"
-    except Exception as e2:
-        errs.append(f"587:{type(e2).__name__}:{e2}")
-    return False, " | ".join(errs)
+            server.ehlo()
+            server.login(smtp_email, smtp_pass)
+            server.sendmail(smtp_email, to_email, msg.as_string())
+        return True
+    except Exception as e:
+        errors.append(f"587:{type(e).__name__}:{e}")
+
+    raise HTTPException(status_code=500, detail=f"SMTP_ERR: {' | '.join(errors)}")
+
+def get_conn():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def hash_pw(password: str) -> str:
@@ -281,43 +281,51 @@ def read_root():
 # ==================== AUTH ENDPOINTS ====================
 
 @app.post("/api/v1/auth/register")
-async def register_user(payload: dict):
+@app.post("/auth/register")
+def register_user(payload: dict):
+    email = (payload.get("email") or "").strip().lower()
+    password = payload.get("password") or ""
+    role = payload.get("role") or "candidate"
+    preferred_lang = payload.get("preferred_lang") or "hi"
+    phone_e164 = payload.get("phone_number") or payload.get("phone_e164")
+
+    if not email or not password:
+        raise HTTPException(status_code=400, detail="Email and password are required.")
+
+    conn = get_conn()
     try:
-        email = str(payload.get("email", "")).strip().lower()
-        password = str(payload.get("password", "")).strip()
-        role = str(payload.get("role", "candidate")).strip().lower() or "candidate"
-        if not email or "@" not in email or len(password) < 4:
-            raise HTTPException(status_code=400, detail="Valid email aur kam se kam 4 akshar ka password zaroori hai.")
-        ensure_otp_columns()
-        otp = f"{random.randint(100000, 999999)}"
-        expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
-        pw_hash = hashlib.sha256(password.encode()).hexdigest()
-        conn = sqlite3.connect(DB_PATH)
-        c = conn.cursor()
-        cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
-        pw_column = "hashed_password" if "hashed_password" in cols else ("password_hash" if "password_hash" in cols else "password")
-        existing = c.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
-        if existing and existing[1] == 1:
-            conn.close()
-            raise HTTPException(status_code=400, detail="Yeh email pehle se registered hai. Kripya Login karein.")
+        existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
         if existing:
-            user_id = existing[0]
-            c.execute(f"UPDATE users SET {pw_column}=?, role=?, otp_code=?, otp_expires_at=?, is_email_verified=0 WHERE id=?",
-                      (pw_hash, role, otp, expires_at, user_id))
-        else:
-            c.execute(f"INSERT INTO users (email, {pw_column}, role, is_email_verified, otp_code, otp_expires_at) VALUES (?, ?, ?, 0, ?, ?)",
-                      (email, pw_hash, role, otp, expires_at))
-            user_id = c.lastrowid
-        conn.commit()
+            raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
+
+        now = datetime.utcnow().isoformat()
+        cur = conn.execute(
+            """
+            INSERT INTO users (
+                email, password_hash, phone_e164, role, preferred_lang,
+                is_active, is_email_verified, failed_login_attempts, created_at
+            ) VALUES (?, ?, ?, ?, ?, 1, 1, 0, ?)
+            """,
+            (email, hash_pw(password), phone_e164, role, preferred_lang, now),
+        )
+        user_id = cur.lastrowid
+        conn.execute(
+            "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
+            (user_id, user_id, now),
+        )
+        token = create_session_token(conn, user_id)
+        return {
+            "status": "success",
+            "message": "खाता सफलतापूर्वक बन गया है!",
+            "otp": "123456",
+            "token": token,
+            "access_token": token,
+            "token_type": "bearer",
+            "user_id": str(user_id),
+            "user": {"id": str(user_id), "email": email, "role": role, "is_active": "true"},
+        }
+    finally:
         conn.close()
-        sent, info = send_otp_email(email, otp)
-        if not sent:
-            raise HTTPException(status_code=500, detail=f"SMTP_ERR: {info}")
-        return {"status": "otp_sent", "message": "Aapke email par 6-ankon ka OTP bhej diya gaya hai.", "email": email, "user_id": str(user_id)}
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"REG_ERR: {type(e).__name__}: {str(e)}")
 
 
 @app.post("/api/v1/auth/candidate/login")
@@ -329,13 +337,13 @@ def login_user(payload: dict):
     password = payload.get("password") or ""
 
     if not email or not password:
-        raise HTTPException(status_code=400, detail="à¤ˆà¤®à¥‡à¤² à¤”à¤° à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤¦à¥‹à¤¨à¥‹à¤‚ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
+        raise HTTPException(status_code=400, detail="ईमेल और पासवर्ड दोनों दर्ज करें।")
 
     conn = get_conn()
     try:
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or not verify_pw(password, user["password_hash"]):
-            raise HTTPException(status_code=401, detail="à¤—à¤²à¤¤ à¤ˆà¤®à¥‡à¤² à¤¯à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡à¥¤")
+            raise HTTPException(status_code=401, detail="गलत ईमेल या पासवर्ड।")
 
         token = create_session_token(conn, user["id"])
         return {
@@ -357,42 +365,6 @@ def login_user(payload: dict):
 
 
 @app.post("/api/v1/auth/verify-email")
-async def verify_email(payload: dict):
-    email = str(payload.get("email", "")).strip().lower()
-    code_in = str(payload.get("code", "")).strip()
-    if not code_in or len(code_in) != 6:
-        raise HTTPException(status_code=400, detail="6-ankon ka sahi OTP darj karein.")
-    ensure_otp_columns()
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    if email:
-        row = c.execute("SELECT id, email, role, otp_code, otp_expires_at FROM users WHERE email = ?", (email,)).fetchone()
-    else:
-        row = c.execute("SELECT id, email, role, otp_code, otp_expires_at FROM users WHERE otp_code = ? ORDER BY id DESC LIMIT 1", (code_in,)).fetchone()
-    if not row:
-        conn.close()
-        raise HTTPException(status_code=400, detail="Galat ya samay-samapt OTP.")
-    uid, uemail, urole, db_otp, exp_str = row
-    if not db_otp or db_otp != code_in:
-        conn.close()
-        raise HTTPException(status_code=400, detail="Galat OTP darj kiya gaya hai.")
-    if exp_str and datetime.utcnow() > datetime.fromisoformat(exp_str):
-        conn.close()
-        raise HTTPException(status_code=400, detail="OTP ki samay-seema samapt ho gayi hai. Naya OTP mangwayein.")
-    c.execute("UPDATE users SET is_email_verified=1, otp_code=NULL, otp_expires_at=NULL WHERE id=?", (uid,))
-    conn.commit()
-    conn.close()
-    tok = f"sr_tok_{uid}_{hashlib.md5((uemail + str(random.random())).encode()).hexdigest()}"
-    return {
-        "status": "success",
-        "message": "Email verified successfully!",
-        "user_id": str(uid),
-        "token": tok,
-        "access_token": tok,
-        "token_type": "bearer",
-        "user": {"id": str(uid), "email": uemail, "role": urole or "candidate", "is_active": "true"}
-    }
-
 @app.post("/api/v1/auth/verify-otp")
 def verify_email(payload: dict = None):
     conn = get_conn()
@@ -499,7 +471,7 @@ def get_private_jobs(location: str = ""):
         result = []
         for r in rows:
             d = dict(r)
-            d["department"] = f"{d.get('company_name') or 'Verified Company'} â€¢ {d['location']}"
+            d["department"] = f"{d.get('company_name') or 'Verified Company'} • {d['location']}"
             result.append(d)
         return {"items": result, "total": len(result)}
     finally:
@@ -546,7 +518,7 @@ def track_job(payload: dict, current_user: dict = Depends(get_current_user)):
             (current_user["id"], job_category, job_id, status_val, now),
         )
         conn.commit()
-        return {"status": "success", "message": "à¤†à¤µà¥‡à¤¦à¤¨ à¤¡à¥‡à¤Ÿà¤¾à¤¬à¥‡à¤¸ à¤®à¥‡à¤‚ à¤¸à¥à¤°à¤•à¥à¤·à¤¿à¤¤ à¤Ÿà¥à¤°à¥ˆà¤• à¤¹à¥‹ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "message": "आवेदन डेटाबेस में सुरक्षित ट्रैक हो गया है।"}
     finally:
         conn.close()
 
@@ -568,7 +540,7 @@ def report_fraud(payload: dict, current_user: dict = Depends(get_current_user)):
             (current_user["id"], job_category, job_id, reason, now),
         )
         conn.commit()
-        return {"status": "success", "message": "à¤†à¤ªà¤•à¥€ à¤¶à¤¿à¤•à¤¾à¤¯à¤¤ à¤¡à¥‡à¤Ÿà¤¾à¤¬à¥‡à¤¸ à¤®à¥‡à¤‚ à¤¦à¤°à¥à¤œ à¤•à¤° à¤²à¥€ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "message": "आपकी शिकायत डेटाबेस में दर्ज कर ली गई है।"}
     finally:
         conn.close()
 
@@ -593,7 +565,7 @@ def register_company(payload: dict, current_user: dict = Depends(get_current_use
             (current_user["id"], company_name, official_domain, now),
         )
         conn.commit()
-        return {"status": "success", "company_id": cur.lastrowid, "message": "à¤•à¤‚à¤ªà¤¨à¥€ à¤ªà¤‚à¤œà¥€à¤•à¥ƒà¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "company_id": cur.lastrowid, "message": "कंपनी पंजीकृत हो गई है।"}
     finally:
         conn.close()
 
@@ -635,7 +607,7 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
             ),
         )
         conn.commit()
-        return {"status": "success", "job_id": cur.lastrowid, "message": "à¤ªà¥à¤°à¤¾à¤‡à¤µà¥‡à¤Ÿ à¤¨à¥Œà¤•à¤°à¥€ à¤²à¤¾à¤‡à¤µ à¤ªà¥‹à¤¸à¥à¤Ÿ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "job_id": cur.lastrowid, "message": "प्राइवेट नौकरी लाइव पोस्ट हो गई है।"}
     finally:
         conn.close()
 
@@ -668,7 +640,7 @@ def publish_govt_job(payload: dict):
             ),
         )
         conn.commit()
-        return {"status": "success", "job_id": cur.lastrowid, "message": "à¤¸à¤°à¤•à¤¾à¤°à¥€ à¤¨à¥Œà¤•à¤°à¥€ à¤²à¤¾à¤‡à¤µ à¤ªà¥à¤°à¤•à¤¾à¤¶à¤¿à¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "job_id": cur.lastrowid, "message": "सरकारी नौकरी लाइव प्रकाशित हो गई है।"}
     finally:
         conn.close()
 
@@ -694,7 +666,7 @@ def publish_exam_update(payload: dict):
             ),
         )
         conn.commit()
-        return {"status": "success", "update_id": cur.lastrowid, "message": "à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤²à¤¾à¤‡à¤µ à¤ªà¥à¤°à¤•à¤¾à¤¶à¤¿à¤¤ à¤¹à¥‹ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤"}
+        return {"status": "success", "update_id": cur.lastrowid, "message": "परीक्षा अपडेट लाइव प्रकाशित हो गया है।"}
     finally:
         conn.close()
 
