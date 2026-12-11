@@ -120,6 +120,156 @@ def get_current_user(authorization: Optional[str] = Header(default=None)):
         conn.close()
 
 
+def init_db():
+    conn = get_conn()
+    try:
+        conn.executescript('''
+CREATE TABLE IF NOT EXISTS users (
+	id INTEGER NOT NULL, 
+	email VARCHAR(255) NOT NULL, 
+	password_hash VARCHAR(255) NOT NULL, 
+	phone_e164 VARCHAR(20), 
+	role VARCHAR(32) NOT NULL, 
+	preferred_lang VARCHAR(10) NOT NULL, 
+	is_active BOOLEAN NOT NULL, 
+	is_email_verified BOOLEAN NOT NULL, 
+	failed_login_attempts INTEGER NOT NULL, 
+	locked_until DATETIME, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS govt_jobs (
+	id INTEGER NOT NULL, 
+	category VARCHAR(50) NOT NULL, 
+	post_name VARCHAR(250) NOT NULL, 
+	department VARCHAR(250) NOT NULL, 
+	vacancies_count INTEGER, 
+	qualification VARCHAR(200) NOT NULL, 
+	age_limit VARCHAR(100), 
+	application_start_date DATE, 
+	application_last_date DATE, 
+	fee_details TEXT, 
+	selection_process TEXT, 
+	exam_date_info VARCHAR(150), 
+	official_notification_url VARCHAR(500) NOT NULL, 
+	official_apply_url VARCHAR(500) NOT NULL, 
+	verified_source VARCHAR(150) NOT NULL, 
+	last_verified_at DATETIME NOT NULL, 
+	is_verified BOOLEAN NOT NULL, 
+	approval_status VARCHAR(32) NOT NULL, 
+	PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS exams_and_results (
+	id INTEGER NOT NULL, 
+	title VARCHAR(250) NOT NULL, 
+	update_type VARCHAR(40) NOT NULL, 
+	exam_date DATE, 
+	official_link VARCHAR(500) NOT NULL, 
+	verified_source VARCHAR(150) NOT NULL, 
+	last_verified_at DATETIME NOT NULL, 
+	is_verified BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS email_action_tokens (
+	id INTEGER NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	token_hash VARCHAR(128) NOT NULL, 
+	purpose VARCHAR(32) NOT NULL, 
+	expires_at DATETIME NOT NULL, 
+	is_used BOOLEAN NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS candidate_profiles (
+	id INTEGER NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	full_name VARCHAR(150) NOT NULL, 
+	education_level VARCHAR(50) NOT NULL, 
+	skills_json TEXT, 
+	experience_years INTEGER NOT NULL, 
+	preferred_locations VARCHAR(255), 
+	job_type_pref VARCHAR(50), 
+	resume_file_url VARCHAR(500), 
+	updated_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS companies (
+	id INTEGER NOT NULL, 
+	owner_user_id INTEGER NOT NULL, 
+	company_name VARCHAR(200) NOT NULL, 
+	official_domain VARCHAR(150), 
+	gst_or_cin_hash VARCHAR(128), 
+	verification_status VARCHAR(32) NOT NULL, 
+	is_verified BOOLEAN NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(owner_user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS job_applications (
+	id INTEGER NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	job_category VARCHAR(20) NOT NULL, 
+	job_id INTEGER NOT NULL, 
+	application_status VARCHAR(32) NOT NULL, 
+	updated_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_user_job_application UNIQUE (user_id, job_category, job_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS fraud_reports (
+	id INTEGER NOT NULL, 
+	reported_by_user_id INTEGER, 
+	job_category VARCHAR(20) NOT NULL, 
+	job_id INTEGER NOT NULL, 
+	reason TEXT NOT NULL, 
+	moderation_status VARCHAR(32) NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(reported_by_user_id) REFERENCES users (id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+	id INTEGER NOT NULL, 
+	actor_user_id INTEGER, 
+	action VARCHAR(100) NOT NULL, 
+	target_entity VARCHAR(100) NOT NULL, 
+	target_id INTEGER, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(actor_user_id) REFERENCES users (id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS private_jobs (
+	id INTEGER NOT NULL, 
+	company_id INTEGER NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	domain VARCHAR(80) NOT NULL, 
+	work_mode VARCHAR(32) NOT NULL, 
+	employment_type VARCHAR(32) NOT NULL, 
+	location VARCHAR(150) NOT NULL, 
+	qualification VARCHAR(150) NOT NULL, 
+	salary_min INTEGER, 
+	salary_max INTEGER, 
+	experience_min_years INTEGER NOT NULL, 
+	skills_required TEXT, 
+	direct_apply_url VARCHAR(500), 
+	is_verified BOOLEAN NOT NULL, 
+	approval_status VARCHAR(32) NOT NULL, 
+	is_flagged_spam BOOLEAN NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(company_id) REFERENCES companies (id) ON DELETE CASCADE
+);
+        ''')
+        conn.commit()
+    finally:
+        conn.close()
+
+
+init_db()
+
+
 def seed_initial_data_if_empty():
     conn = get_conn()
     try:
