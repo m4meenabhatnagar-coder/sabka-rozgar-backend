@@ -253,7 +253,9 @@ CREATE TABLE IF NOT EXISTS private_jobs (
 	salary_max INTEGER, 
 	experience_min_years INTEGER NOT NULL, 
 	skills_required TEXT, 
-	direct_apply_url VARCHAR(500), 
+	direct_apply_url VARCHAR(500),
+    hr_phone VARCHAR(30),
+    hr_whatsapp VARCHAR(30), 
 	is_verified BOOLEAN NOT NULL, 
 	approval_status VARCHAR(32) NOT NULL, 
 	is_flagged_spam BOOLEAN NOT NULL, 
@@ -262,6 +264,10 @@ CREATE TABLE IF NOT EXISTS private_jobs (
 	FOREIGN KEY(company_id) REFERENCES companies (id) ON DELETE CASCADE
 );
         ''')
+
+        for c in ["hr_phone VARCHAR(30)", "hr_whatsapp VARCHAR(30)"]:
+            try: conn.execute(f"ALTER TABLE private_jobs ADD COLUMN {c}")
+            except Exception: pass
         conn.commit()
     finally:
         conn.close()
@@ -364,7 +370,7 @@ def seed_initial_data_if_empty():
                     qualification, salary_min, salary_max, experience_min_years,
                     direct_apply_url, is_verified, approval_status, is_flagged_spam, created_at
                 ) VALUES (?, 'Junior Software Developer (Python / React Native)', 'IT & Software', 'hybrid', 'full-time',
-                          'Noida, Uttar Pradesh', 'B.Tech / BCA / MCA', 450000, 650000, 0,
+                          'Noida, Uttar Pradesh', 'B.Tech / BCA / MCA', 38000, 55000, 0,
                           'https://techbharat.in/careers', 1, 'approved', 0, ?)
                 """,
                 (comp_id, now),
@@ -763,6 +769,7 @@ def register_company(payload: dict, current_user: dict = Depends(get_current_use
         conn.close()
 
 
+@app.post("/api/v1/jobs/private")
 @app.post("/api/v1/jobs/private/post")
 def post_private_job(payload: dict, current_user: dict = Depends(get_current_user)):
     now = datetime.utcnow().isoformat()
@@ -791,8 +798,8 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
             INSERT INTO private_jobs (
                 company_id, title, domain, work_mode, employment_type, location,
                 qualification, salary_min, salary_max, experience_min_years,
-                skills_required, direct_apply_url, is_verified, approval_status, is_flagged_spam, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                skills_required, direct_apply_url, hr_phone, hr_whatsapp, is_verified, approval_status, is_flagged_spam, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(comp_id),
