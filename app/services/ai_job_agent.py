@@ -206,7 +206,7 @@ def fetch_live_public_private_jobs() -> list:
             for item in data.get("jobs", [])[:20]:
                 loc_raw = item.get("candidate_required_location") or "Worldwide"
                 if any(k in loc_raw.lower() for k in ["india", "worldwide", "anywhere", "apac", "asia"]):
-                    fetched.append({"company_name": (item.get("company_name") or "Remote Tech Employer")[:120], "official_domain": "remotive.com", "title": (item.get("title") or "Remote Associate")[:180], "domain": "IT & Software", "work_mode": "remote", "employment_type": "full-time", "location": "Work From Home (All India)", "qualification": "Graduate / Skilled", "salary_min": 35000, "salary_max": 75000, "experience_min_years": 1, "skills_required": ", ".join(item.get("tags") or ["Remote", "English"])[:4]), "direct_apply_url": item.get("url") or "https://remotive.com/", "hr_phone": "", "hr_whatsapp": ""})
+                    fetched.append({"company_name": (item.get("company_name") or "Remote Tech Employer")[:120], "official_domain": "remotive.com", "title": (item.get("title") or "Remote Associate")[:180], "domain": "IT & Software", "work_mode": "remote", "employment_type": "full-time", "location": "Work From Home (All India)", "qualification": "Graduate / Skilled", "salary_min": 35000, "salary_max": 75000, "experience_min_years": 1, "skills_required": ", ".join((item.get("tags") or ["Remote", "English"])[:4]), "direct_apply_url": item.get("url") or "https://remotive.com/", "hr_phone": "", "hr_whatsapp": ""})
     except Exception:
         pass
     return fetched
