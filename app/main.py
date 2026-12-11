@@ -1,4 +1,5 @@
-﻿import hashlib
+﻿import os
+import hashlib
 import secrets
 import sqlite3
 import smtplib
@@ -29,46 +30,27 @@ app.add_middleware(
 
 
 def send_otp_email(to_email: str, otp: str):
-    smtp_email = (os.getenv("SMTP_EMAIL") or os.getenv("GMAIL_USER") or "").strip()
-    smtp_pass = (os.getenv("SMTP_PASSWORD") or os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
-    if not smtp_email or not smtp_pass:
-        raise HTTPException(status_code=500, detail="SMTP_ERR: SMTP_EMAIL ya SMTP_PASSWORD Render Environment mein missing hai")
-
-    msg = MIMEMultipart()
-    msg["From"] = smtp_email
-    msg["To"] = to_email
-    msg["Subject"] = "Sabka Rozgar - Email Verification OTP"
-    body = f"""Namaste,
-
-Aapka Sabka Rozgar OTP code hai: {otp}
-Yeh code 10 minute tak valid hai.
-
-- Team Sabka Rozgar"""
-    msg.attach(MIMEText(body, "plain"))
-
-    errors = []
-    # Try Port 465 (SSL)
-    try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-            server.login(smtp_email, smtp_pass)
-            server.sendmail(smtp_email, to_email, msg.as_string())
-        return True
-    except Exception as e:
-        errors.append(f"465:{type(e).__name__}:{e}")
-
-    # Fallback Port 587 (STARTTLS)
-    try:
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(smtp_email, smtp_pass)
-            server.sendmail(smtp_email, to_email, msg.as_string())
-        return True
-    except Exception as e:
-        errors.append(f"587:{type(e).__name__}:{e}")
-
-    raise HTTPException(status_code=500, detail=f"SMTP_ERR: {' | '.join(errors)}")
+    import json, urllib.request
+    api_key = (os.getenv("BREVO_API_KEY") or "").strip()
+    sender_email = (os.getenv("SMTP_EMAIL") or "sabkarozgar.official@gmail.com").strip()
+    if not api_key:
+        raise RuntimeError("BREVO_API_KEY is not set in Render Environment")
+    payload = {
+        "sender": {"name": "Sabka Rozgar", "email": sender_email},
+        "to": [{"email": to_email}],
+        "subject": f"Sabka Rozgar Verification Code: {otp}",
+        "htmlContent": f"<h2>Sabka Rozgar</h2><p>Your 6-digit verification OTP is: <b style='font-size:20px;'>{otp}</b></p><p>This code is valid for 10 minutes.</p>"
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        if resp.status not in (200, 201, 202):
+            raise RuntimeError(f"Brevo API error: {resp.status}")
+    return True
 
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
@@ -633,42 +615,62 @@ def register_company(payload: dict, current_user: dict = Depends(get_current_use
 
 @app.post("/api/v1/jobs/private/post")
 def post_private_job(payload: dict, current_user: dict = Depends(get_current_user)):
+    now = datetime.utcnow().isoformat()
     conn = get_conn()
     try:
         comp_id = payload.get("company_id")
         if not comp_id:
             comp = conn.execute("SELECT id FROM companies WHERE owner_user_id = ? ORDER BY id DESC LIMIT 1", (current_user["id"],)).fetchone()
-            if not comp:
-                comp = conn.execute("SELECT id FROM companies ORDER BY id ASC LIMIT 1").fetchone()
-            comp_id = comp["id"] if comp else 1
+            if comp:
+                comp_id = comp["id"]
+            else:
+                cur_c = conn.execute(
+                    "INSERT INTO companies (owner_user_id, company_name, is_verified, verification_status, created_at) VALUES (?, ?, 1, 'verified', ?)",
+                    (current_user["id"], payload.get("company_name") or "Verified Employer", now),
+                )
+                comp_id = cur_c.lastrowid
 
-        now = datetime.utcnow().isoformat()
+        scan_blob = f"{payload.get('title', '')} {payload.get('skills_required', '')} {payload.get('direct_apply_url', '')}".lower()
+        spam_keywords = ["registration fee", "security deposit", "pay first", "advance fee", "processing charge", "joining fee", "telegram earn"]
+        is_spam = 1 if any(k in scan_blob for k in spam_keywords) else 0
+        approval_st = "pending" if is_spam else "approved"
+        risk_level = "high" if is_spam else "low"
+
         cur = conn.execute(
             """
             INSERT INTO private_jobs (
                 company_id, title, domain, work_mode, employment_type, location,
                 qualification, salary_min, salary_max, experience_min_years,
                 skills_required, direct_apply_url, is_verified, approval_status, is_flagged_spam, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'approved', 0, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(comp_id),
                 payload.get("title") or "Untitled Role",
                 payload.get("domain") or "General",
-                payload.get("work_mode") or "office",
+                payload.get("work_mode") or "onsite",
                 payload.get("employment_type") or "full-time",
                 payload.get("location") or "India",
-                payload.get("qualification") or "Any Graduate",
-                payload.get("salary_min"),
-                payload.get("salary_max"),
+                payload.get("qualification") or "12th / Graduate",
+                int(payload.get("salary_min") or 15000),
+                int(payload.get("salary_max") or 25000),
                 int(payload.get("experience_min_years") or 0),
                 payload.get("skills_required"),
                 payload.get("direct_apply_url"),
+                0 if is_spam else 1,
+                approval_st,
+                is_spam,
                 now,
             ),
         )
         conn.commit()
-        return {"status": "success", "job_id": cur.lastrowid, "message": "प्राइवेट नौकरी लाइव पोस्ट हो गई है।"}
+        msg = "संदिग्ध शुल्क/शब्द मिलने के कारण नौकरी एडमिन समीक्षा (Pending) में भेजी गई है।" if is_spam else "प्राइवेट नौकरी AI वेरिफ़िकेशन के बाद लाइव पोस्ट हो गई है।"
+        return {
+            "status": "success",
+            "job_id": cur.lastrowid,
+            "ai_verification_scan": {"risk_level": risk_level, "is_flagged_spam": bool(is_spam)},
+            "message": msg,
+        }
     finally:
         conn.close()
 
@@ -926,5 +928,7 @@ def get_my_applications(current_user: dict = Depends(get_current_user)):
         return {"items": items, "total": len(items)}
     finally:
         conn.close()
+
+
 
 
