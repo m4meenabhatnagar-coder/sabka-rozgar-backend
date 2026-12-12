@@ -49,7 +49,13 @@ class PgCursorWrapper:
         adapted = self._adapt_sql(sql)
         if re.match(r"^\s*INSERT\s+OR\s+IGNORE\s+INTO\b", sql, flags=re.IGNORECASE) and "ON CONFLICT" not in adapted.upper():
             adapted = adapted.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
-        self._cur.execute(adapted, params or ())
+        clean_params = params
+        if params and ("is_verified" in adapted.lower() or "boolean" in adapted.lower()):
+            clean_params = tuple(
+                bool(v) if isinstance(v, int) and v in (0, 1) else v
+                for v in params
+            )
+        self._cur.execute(adapted, clean_params or ())
         return self
 
     def fetchone(self):
