@@ -24,6 +24,7 @@ class PgCursorWrapper:
         s = sql.replace("?", "%s")
         s = s.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
         s = re.sub(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", s, flags=re.IGNORECASE)
+        s = re.sub(r"\bDATETIME\b", "TIMESTAMP", s, flags=re.IGNORECASE)
         return s
 
     def execute(self, sql: str, params=()):
