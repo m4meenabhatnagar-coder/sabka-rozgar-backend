@@ -78,13 +78,13 @@ class PgCursorWrapper:
         if "create table" in adapted.lower():
             m = re.search(r"create\s+table\s+(?:if\s+not\s+exists\s+)?([a-zA-Z0-9_]+)", adapted, flags=re.IGNORECASE)
             if m:
-                tbl_name = m.group(1)
-                self._cur.execute(adapted, clean_params or ())
-                try:
-                    self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
-                except Exception:
-                    self._conn.rollback()
-                return
+            tbl_name = m.group(1)
+            self._cur.execute(adapted, clean_params or ())
+            try:
+            self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
+            except Exception:
+            self._conn.rollback()
+            return
         self._cur.execute(adapted, clean_params or ())
             for tbl in ("govt_jobs", "private_jobs"):
                 if tbl in adapted.lower():
