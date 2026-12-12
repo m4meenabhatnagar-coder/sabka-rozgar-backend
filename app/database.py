@@ -64,10 +64,13 @@ class PgConnWrapper:
         self._conn.rollback()
 
     def executescript(self, script: str):
-        for stmt in script.split(";"):
-            cleaned = stmt.strip()
-            if cleaned:
-                self.execute(cleaned)
+        parts = [p.strip() for p in script.split(";") if p.strip()]
+        for stmt in parts:
+            try:
+                self.execute(stmt)
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
 
     def close(self):
         self._conn.close()
