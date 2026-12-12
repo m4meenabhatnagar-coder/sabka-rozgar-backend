@@ -43,6 +43,8 @@ class PgCursorWrapper:
         s = s.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
         s = re.sub(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", s, flags=re.IGNORECASE)
         s = re.sub(r"\bDATETIME\b", "TIMESTAMP", s, flags=re.IGNORECASE)
+        # PG_ID_SERIAL_FIX
+        s = re.sub(r"\bid\s+(?:BIG)?INT(?:EGER)?\s+PRIMARY\s+KEY\b", "id SERIAL PRIMARY KEY", s, flags=re.IGNORECASE)
         # PG_IS_VERIFIED_EXACT
         if "is_verified" in s.lower():
             s = re.sub(r"\bis_verified\s*=\s*1\b", "is_verified = TRUE", s, flags=re.IGNORECASE)
@@ -65,6 +67,15 @@ class PgCursorWrapper:
                 bool(v) if isinstance(v, int) and v in (0, 1) else v
                 for v in params
             )
+        if "create table" in adapted.lower() and ("govt_jobs" in adapted.lower() or "private_jobs" in adapted.lower()):
+            self._cur.execute(adapted, clean_params or ())
+            for tbl in ("govt_jobs", "private_jobs"):
+                if tbl in adapted.lower():
+                    try:
+                        self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl}_id_seq; ALTER TABLE {tbl} ALTER COLUMN id SET DEFAULT nextval('{tbl}_id_seq'); ALTER SEQUENCE {tbl}_id_seq OWNED BY {tbl}.id;")
+                    except Exception:
+                        self._conn.rollback()
+            return
         self._cur.execute(adapted, clean_params or ())
         return self
 
