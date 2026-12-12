@@ -1,3 +1,4 @@
+from app.database import get_db_connection
 import json
 import os
 import re
@@ -243,7 +244,7 @@ def sync_verified_private_jobs(conn, now: str) -> int:
 
 
 def run_ai_job_agent_sync(db_path: str = "sabka_rozgar_local.db") -> Dict:
-    conn = sqlite3.connect(db_path)
+    conn = get_db_connection(db_path)
     conn.row_factory = sqlite3.Row
     inserted = 0
     updated = 0

@@ -52,10 +52,10 @@ def send_otp_email(to_email: str, otp: str):
             raise RuntimeError(f"Brevo API error: {resp.status}")
     return True
 
+from app.database import get_db_connection
+
 def get_conn():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return get_db_connection(DB_PATH)
 
 
 def hash_pw(password: str) -> str:
