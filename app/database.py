@@ -45,6 +45,12 @@ class PgCursorWrapper:
         s = re.sub(r"\bDATETIME\b", "TIMESTAMP", s, flags=re.IGNORECASE)
         # PG_ID_SERIAL_FIX
         s = re.sub(r"\bid\s+(?:BIG)?INT(?:EGER)?\s+PRIMARY\s+KEY\b", "id SERIAL PRIMARY KEY", s, flags=re.IGNORECASE)
+        # PG_IS_VERIFIED_PAREN_FIX
+        if "is_verified" in s.lower() or "railway recruitment board" in s.lower():
+            s = re.sub(r",\s*1\s*\)", ", TRUE)", s)
+            s = re.sub(r",\s*0\s*\)", ", FALSE)", s)
+            s = re.sub(r",\s*1(\s*,)", r", TRUE\1", s)
+            s = re.sub(r",\s*0(\s*,)", r", FALSE\1", s)
         # PG_IS_VERIFIED_EXACT
         if "is_verified" in s.lower():
             s = re.sub(r"\bis_verified\s*=\s*1\b", "is_verified = TRUE", s, flags=re.IGNORECASE)
