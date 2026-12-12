@@ -212,17 +212,110 @@ def fetch_live_public_private_jobs() -> list:
         pass
     return fetched
 
+
+def clean_job_with_ollama_gemma3(job: Dict, model: str = "gemma3:1b") -> Dict:
+    """Optional local Ollama (gemma3:1b) cleaner for title/qualification only; never invents URLs."""
+    base_url = (os.getenv("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
+    title_raw = (job.get("post_name") or job.get("title") or "").strip()
+    if not title_raw:
+        return job
+    prompt = (
+        "Clean this job title and qualification into short plain text. Never invent links or phone numbers. "
+        "Return ONLY JSON with keys clean_title and clean_qualification. Input: "
+        + json.dumps({"title": title_raw[:160], "qualification": job.get("qualification") or "As per Official Notification"}, ensure_ascii=False)
+    )
+    try:
+        payload = json.dumps({
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": 0.1}
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base_url}/api/generate",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            txt = (raw.get("response") or "").strip()
+            m = re.search(r"\{.*\}", txt, re.S)
+            if m:
+                parsed = json.loads(m.group(0))
+                ct = (parsed.get("clean_title") or "").strip()
+                cq = (parsed.get("clean_qualification") or "").strip()
+                updated = dict(job)
+                if ct and len(ct) >= 4:
+                    if "post_name" in updated:
+                        updated["post_name"] = ct[:180]
+                    if "title" in updated:
+                        updated["title"] = ct[:180]
+                if cq and len(cq) >= 2:
+                    updated["qualification"] = cq[:120]
+                return updated
+    except Exception:
+        pass
+    return job
+
+def _normalize_private_item(item) -> Dict:
+    if isinstance(item, dict):
+        return dict(item)
+    if isinstance(item, (list, tuple)) and len(item) >= 11:
+        comp, dom_url, role_title, domain_cat, w_mode, qual, s_min, s_max, exp_yr, skills, apply_url = item[:11]
+        return {
+            "company_name": comp,
+            "official_domain": dom_url,
+            "title": role_title,
+            "domain": domain_cat,
+            "work_mode": w_mode,
+            "employment_type": "full-time",
+            "location": "Pan India",
+            "qualification": qual,
+            "salary_min": s_min,
+            "salary_max": s_max,
+            "experience_min_years": exp_yr,
+            "skills_required": skills,
+            "direct_apply_url": apply_url,
+            "hr_phone": "",
+            "hr_whatsapp": "",
+        }
+    return {}
+
 def build_all_india_jobs_catalog() -> list:
-    catalog = list(CURATED_VERIFIED_PRIVATE_JOBS) + fetch_live_public_private_jobs()
-    for city_name, hr_wa in ALL_INDIA_CITIES:
+    raw_items = list(CURATED_VERIFIED_PRIVATE_JOBS) + fetch_live_public_private_jobs()
+    catalog = []
+    for it in raw_items:
+        norm = _normalize_private_item(it)
+        if norm.get("company_name") and norm.get("title") and norm.get("direct_apply_url"):
+            catalog.append(clean_job_with_ollama_gemma3(norm))
+    cities = globals().get("ALL_INDIA_CITIES") or []
+    roles = globals().get("ALL_INDIA_ROLES_TEMPLATES") or []
+    for city_name, hr_wa in cities:
         city_short = city_name.split(",")[0].strip()
-        for comp, dom_url, role_title, domain_cat, w_mode, qual, s_min, s_max, exp_yr, skills, apply_url in ALL_INDIA_ROLES_TEMPLATES:
+        for comp, dom_url, role_title, domain_cat, w_mode, qual, s_min, s_max, exp_yr, skills, apply_url in roles:
             has_direct_hr = domain_cat in ("Operations", "Sales", "Customer Support", "Accounts", "Healthcare")
-            catalog.append({"company_name": comp, "official_domain": dom_url, "title": f"{role_title} - {city_short}", "domain": domain_cat, "work_mode": w_mode, "employment_type": "full-time", "location": city_name, "qualification": qual, "salary_min": s_min, "salary_max": s_max, "experience_min_years": exp_yr, "skills_required": skills, "direct_apply_url": apply_url, "hr_phone": f"+{hr_wa}" if has_direct_hr else "", "hr_whatsapp": hr_wa if has_direct_hr else ""})
+            catalog.append({
+                "company_name": comp,
+                "official_domain": dom_url,
+                "title": f"{role_title} - {city_short}",
+                "domain": domain_cat,
+                "work_mode": w_mode,
+                "employment_type": "full-time",
+                "location": city_name,
+                "qualification": qual,
+                "salary_min": s_min,
+                "salary_max": s_max,
+                "experience_min_years": exp_yr,
+                "skills_required": skills,
+                "direct_apply_url": apply_url,
+                "hr_phone": f"+{hr_wa}" if has_direct_hr else "",
+                "hr_whatsapp": hr_wa if has_direct_hr else "",
+            })
     return catalog
 
 def sync_verified_private_jobs(conn, now: str) -> int:
-    owner = conn.execute("SELECT id FROM users ORDER BY id ASC \LIMIT 1").fetchone()
+    owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
     owner_id = owner["id"] if owner else 1
     added = 0
     company_cache = {row["company_name"]: row["id"] for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
@@ -259,7 +352,8 @@ def run_ai_job_agent_sync(db_path: str = "sabka_rozgar_local.db") -> Dict:
             )
 
         candidates = list(CURATED_DIRECT_PORTAL_UPDATES) + fetch_live_rss_items()
-        for job in candidates:
+        for raw_job in candidates:
+            job = clean_job_with_ollama_gemma3(raw_job)
             verdict = verify_job_with_gemini_free(job)
             if not verdict.get("is_valid"):
                 continue
