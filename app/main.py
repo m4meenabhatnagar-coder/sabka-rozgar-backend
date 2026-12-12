@@ -1,4 +1,4 @@
-﻿import os
+import os
 import hashlib
 import secrets
 import sqlite3
@@ -408,7 +408,8 @@ async def _startup_ai_job_agent():
 @app.post("/api/v1/agent/run-sync")
 @app.get("/api/v1/agent/run-sync")
 def trigger_ai_job_agent_sync():
-    return run_ai_job_agent_sync(DB_PATH)
+    asyncio.create_task(asyncio.to_thread(run_ai_job_agent_sync, DB_PATH))
+    return {"status": "accepted", "message": "AI job sync started in background", "db_path": DB_PATH}
 
 
 @app.get("/")
