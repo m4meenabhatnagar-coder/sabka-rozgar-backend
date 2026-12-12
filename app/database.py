@@ -81,6 +81,10 @@ class PgConnWrapper:
     def rollback(self):
         self._conn.rollback()
 
+    def executemany(self, sql: str, seq_of_params):
+        for params in seq_of_params:
+            self.execute(sql, params)
+
     def executescript(self, script: str):
         parts = [p.strip() for p in script.split(";") if p.strip()]
         for stmt in parts:
