@@ -95,6 +95,12 @@ class PgCursorWrapper:
                 except Exception:
                     self._conn.rollback()
                 return
+                self._cur.execute(adapted, clean_params or ())
+                try:
+                    self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
+                except Exception:
+                    self._conn.rollback()
+                return
             self._cur.execute(adapted, clean_params or ())
             try:
             self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
