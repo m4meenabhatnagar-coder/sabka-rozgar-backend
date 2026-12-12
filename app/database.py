@@ -1,3 +1,21 @@
+
+class _RowAccess(dict):
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            vals = list(self.values())
+            return vals[key] if 0 <= key < len(vals) else None
+        return super().__getitem__(key)
+
+def _wrap_row(row):
+    if row is None:
+        return None
+    if isinstance(row, dict):
+        return _RowAccess(row)
+    return row
+
+def _wrap_rows(rows):
+    return [_wrap_row(r) for r in rows]
+
 import os
 import re
 import sqlite3
@@ -35,10 +53,10 @@ class PgCursorWrapper:
         return self
 
     def fetchone(self):
-        return self._cur.fetchone()
+        return _wrap_row(self._cur.fetchone())
 
     def fetchall(self):
-        return self._cur.fetchall()
+        return _wrap_rows(self._cur.fetchall())
 
     @property
     def lastrowid(self):
