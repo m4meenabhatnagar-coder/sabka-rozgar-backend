@@ -64,9 +64,7 @@ class PgCursorWrapper:
         return s
 
     def execute(self, sql: str, params=()):
-        adapted = self._adapt_sql(sql)
-        if re.match(r"^\s*INSERT\s+OR\s+IGNORE\s+INTO\b", sql, flags=re.IGNORECASE) and "ON CONFLICT" not in adapted.upper():
-            adapted = adapted.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        adapted = _adapt_sql(sql)
         clean_params = params
         if params and ("is_verified" in adapted.lower() or "boolean" in adapted.lower()):
             clean_params = tuple(
@@ -75,48 +73,15 @@ class PgCursorWrapper:
             )
         if "create table" in adapted.lower():
             m = re.search(r"create\s+table\s+(?:if\s+not\s+exists\s+)?([a-zA-Z0-9_]+)", adapted, flags=re.IGNORECASE)
+            self._cur.execute(adapted, clean_params or ())
             if m:
                 tbl_name = m.group(1)
-                self._cur.execute(adapted, clean_params or ())
                 try:
                     self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
                 except Exception:
                     self._conn.rollback()
-                return
-                self._cur.execute(adapted, clean_params or ())
-                try:
-                    self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
-                except Exception:
-                    self._conn.rollback()
-                return
-                self._cur.execute(adapted, clean_params or ())
-                try:
-                    self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
-                except Exception:
-                    self._conn.rollback()
-                return
-                self._cur.execute(adapted, clean_params or ())
-                try:
-                    self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
-                except Exception:
-                    self._conn.rollback()
-                return
-            self._cur.execute(adapted, clean_params or ())
-            try:
-            self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
-            except Exception:
-            self._conn.rollback()
             return
         self._cur.execute(adapted, clean_params or ())
-            for tbl in ("govt_jobs", "private_jobs"):
-                if tbl in adapted.lower():
-                    try:
-                        self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl}_id_seq; ALTER TABLE {tbl} ALTER COLUMN id SET DEFAULT nextval('{tbl}_id_seq'); ALTER SEQUENCE {tbl}_id_seq OWNED BY {tbl}.id;")
-                    except Exception:
-                        self._conn.rollback()
-            return
-        self._cur.execute(adapted, clean_params or ())
-        return self
 
     def fetchone(self):
         return _wrap_row(self._cur.fetchone())
