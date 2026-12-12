@@ -43,6 +43,10 @@ class PgCursorWrapper:
         s = s.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
         s = re.sub(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", s, flags=re.IGNORECASE)
         s = re.sub(r"\bDATETIME\b", "TIMESTAMP", s, flags=re.IGNORECASE)
+        # PG_IS_VERIFIED_EXACT
+        if "is_verified" in s.lower():
+            s = re.sub(r"\bis_verified\s*=\s*1\b", "is_verified = TRUE", s, flags=re.IGNORECASE)
+            s = re.sub(r"\bis_verified\s*=\s*0\b", "is_verified = FALSE", s, flags=re.IGNORECASE)
         # PG_BOOL_LITERAL_FIX
         if "is_verified" in s.lower():
             s = re.sub(r"(\bis_verified\s*=\s*)1\b", r"\1TRUE", s, flags=re.IGNORECASE)
