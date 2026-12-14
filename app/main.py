@@ -441,11 +441,14 @@ def _ensure_otp_cols(conn):
         rows = conn.execute(
             "SELECT column_name FROM information_schema.columns WHERE table_name = 'users'"
         ).fetchall()
-        cols = [r[0] for r in rows] if rows else [
-            r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()
-        ]
+        if rows:
+            cols = [r["column_name"] if isinstance(r, dict) else r[0] for r in rows]
+        else:
+            p_rows = conn.execute("PRAGMA table_info(users)").fetchall()
+            cols = [r["name"] if isinstance(r, dict) else r[1] for r in p_rows]
     except Exception:
-        cols = [r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        p_rows = conn.execute("PRAGMA table_info(users)").fetchall()
+        cols = [r["name"] if isinstance(r, dict) else r[1] for r in p_rows]
     if "otp_code" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN otp_code TEXT")
     if "otp_expires_at" not in cols:
