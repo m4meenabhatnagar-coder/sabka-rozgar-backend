@@ -3,10 +3,12 @@ import json
 import os
 import re
 import sqlite3
+import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Optional, Set, Tuple
 
 TRUSTED_SUFFIXES = (".gov.in", ".nic.in", ".ac.in", ".org.in")
 
@@ -27,141 +29,189 @@ TRUSTED_GOV_DOMAINS = (
 OFFICIAL_FEEDS = [
     {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
     {"source": "Union Public Service Commission (UPSC)", "url": "https://upsc.gov.in/rss.xml", "fallback_apply": "https://upsconline.nic.in/upsc/OTRP/index.php", "category": "UPSC"},
-    {"source": "Press Information Bureau (PIB Govt Recruitment)", "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3", "fallback_apply": "https://pib.gov.in/indexd.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P1)", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P2)", "url": "https://www.freejobalert.com/feed/?paged=2", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P3)", "url": "https://www.freejobalert.com/feed/?paged=3", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P4)", "url": "https://www.freejobalert.com/feed/?paged=4", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P5)", "url": "https://www.freejobalert.com/feed/?paged=5", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P6)", "url": "https://www.freejobalert.com/feed/?paged=6", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P7)", "url": "https://www.freejobalert.com/feed/?paged=7", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "All-India Govt Jobs Feed (P8)", "url": "https://www.freejobalert.com/feed/?paged=8", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
-    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
+    {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
+    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
+    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
 ]
 
 CURATED_DIRECT_PORTAL_UPDATES = [
-    {"category": "SSC", "post_name": "SSC CGL / CHSL / GD & MTS Combined Recruitment 2026", "department": "Staff Selection Commission (SSC)", "vacancies_count": 17727, "qualification": "10th / 12th / Bachelor's Degree", "age_limit": "18-32 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://ssc.gov.in/for-candidates/tentative-vacancy", "official_apply_url": "https://ssc.gov.in/login", "verified_source": "SSC Official Portal (AI Agent Verified)"},
-    {"category": "UPSC", "post_name": "UPSC Civil Services / Engineering / CDS & NDA Online Form", "department": "Union Public Service Commission (UPSC)", "vacancies_count": 1056, "qualification": "12th / Graduate / Engineering Degree", "age_limit": "19-32 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "official_apply_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "verified_source": "UPSC OTR Official Portal (AI Agent Verified)"},
-    {"category": "Railway", "post_name": "Railway RRB NTPC, Group D & ALP Technician Recruitment 2026", "department": "Railway Recruitment Board (Ministry of Railways)", "vacancies_count": 32400, "qualification": "10th / ITI / 12th / Graduate", "age_limit": "18-36 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.rrbcdg.gov.in/", "official_apply_url": "https://www.rrbcdg.gov.in/", "verified_source": "RRB Official Portal (AI Agent Verified)"},
-    {"category": "Banking", "post_name": "IBPS CRP PO / Clerk / Specialist Officer (SO) Recruitment", "department": "Institute of Banking Personnel Selection (IBPS)", "vacancies_count": 8450, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.ibps.in/", "official_apply_url": "https://www.ibps.in/", "verified_source": "IBPS Official Portal (AI Agent Verified)"},
-    {"category": "Banking", "post_name": "State Bank of India (SBI) Probationary Officer & Junior Associate", "department": "State Bank of India (SBI)", "vacancies_count": 6200, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://sbi.co.in/web/careers", "official_apply_url": "https://sbi.co.in/web/careers", "verified_source": "SBI Careers Portal (AI Agent Verified)"},
-    {"category": "Defence", "post_name": "Indian Army Agniveer / Technical & Officer Entry Rally 2026", "department": "Indian Army (Ministry of Defence)", "vacancies_count": 25000, "qualification": "8th / 10th / 12th / Graduate", "age_limit": "17.5-23 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://joinindianarmy.nic.in/", "official_apply_url": "https://joinindianarmy.nic.in/", "verified_source": "Join Indian Army Portal (AI Agent Verified)"},
-    {"category": "Defence", "post_name": "Indian Navy SSR / MR & Indian Air Force Agniveervayu Intake", "department": "Indian Navy & Indian Air Force (MoD)", "vacancies_count": 6800, "qualification": "10th / 12th (Physics & Maths) / Diploma", "age_limit": "17.5-21 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://www.joinindiannavy.gov.in/", "official_apply_url": "https://agnipathvayu.cdac.in/", "verified_source": "MoD Official Recruitment Portals (AI Agent Verified)"},
-    {"category": "Central Govt", "post_name": "India Post Gramin Dak Sevak (GDS) All-India Circle Recruitment", "department": "Department of Posts, Ministry of Communications", "vacancies_count": 28500, "qualification": "10th Pass with Local Language", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://indiapostgdsonline.gov.in/", "official_apply_url": "https://indiapostgdsonline.gov.in/", "verified_source": "India Post GDS Official Portal (AI Agent Verified)"},
-    {"category": "Teaching", "post_name": "NTA UGC NET / CSIR NET & Kendriya Vidyalaya (KVS / NVS) Teaching Posts", "department": "National Testing Agency (NTA), KVS & NVS", "vacancies_count": 9400, "qualification": "B.Ed / Post Graduate / CTET", "age_limit": "21-40 Years", "application_last_date": "2026-12-27", "official_notification_url": "https://www.nta.ac.in/", "official_apply_url": "https://kvsangathan.nic.in/", "verified_source": "NTA & KVS Official Portals (AI Agent Verified)"},
-    {"category": "Medical", "post_name": "AIIMS NORCET Nursing Officer & Medical Paramedical Recruitment", "department": "All India Institute of Medical Sciences (AIIMS)", "vacancies_count": 4200, "qualification": "B.Sc Nursing / GNM / Diploma / MBBS", "age_limit": "18-35 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.aiimsexams.ac.in/", "official_apply_url": "https://www.aiimsexams.ac.in/", "verified_source": "AIIMS Exams Official Portal (AI Agent Verified)"},
-    {"category": "PSU", "post_name": "ISRO, DRDO & Maharatna PSUs (IOCL / NTPC / ONGC) Scientist & Apprentice", "department": "ISRO / DRDO / Central Public Sector Enterprises", "vacancies_count": 5600, "qualification": "ITI / Diploma / B.Tech / B.Sc", "age_limit": "18-32 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.isro.gov.in/Careers.html", "official_apply_url": "https://www.drdo.gov.in/drdo/careers", "verified_source": "ISRO & DRDO Official Portals (AI Agent Verified)"},
-    {"category": "Court", "post_name": "Supreme Court & High Courts Clerk, Stenographer & Judicial Assistant", "department": "High Courts & District Judiciary of India", "vacancies_count": 3100, "qualification": "Graduate / Law Graduate / Typing", "age_limit": "18-35 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.sci.gov.in/", "official_apply_url": "https://www.allahabadhighcourt.in/", "verified_source": "Indian Judiciary Official Portals (AI Agent Verified)"},
-    {"category": "Police", "post_name": "UP Police Constable, SI & Ministerial Recruitment Board Drive", "department": "Uttar Pradesh Police Recruitment & Promotion Board (UPPRPB)", "vacancies_count": 19200, "qualification": "12th Pass / Graduate", "age_limit": "18-28 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://uppbpb.gov.in/", "official_apply_url": "https://uppbpb.gov.in/", "verified_source": "UPPRPB Official Portal (AI Agent Verified)"},
-    {"category": "State Govt", "post_name": "UPPSC RO/ARO, PCS & UPSSSC Lekhpal / Junior Assistant Vacancies", "department": "UPPSC & UP Subordinate Services Selection Commission", "vacancies_count": 7800, "qualification": "12th + PET / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://uppsc.up.nic.in/CandidatePages/Notifications.aspx", "official_apply_url": "https://upsssc.gov.in/", "verified_source": "UPPSC & UPSSSC Portals (AI Agent Verified)"},
-    {"category": "State Govt", "post_name": "BPSC Bihar Combined Competitive, Police (CSBC) & Teacher (TRE)", "department": "Bihar Public Service Commission & CSBC Bihar", "vacancies_count": 14500, "qualification": "12th / Graduate / D.El.Ed / B.Ed", "age_limit": "18-37 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.bpsc.bih.nic.in/", "official_apply_url": "https://csbc.bih.nic.in/", "verified_source": "BPSC & CSBC Official Portals (AI Agent Verified)"},
-    {"category": "State Govt", "post_name": "MPPSC, MPESB & RPSC / RSMSSB State Services & Patwari Recruitment", "department": "Madhya Pradesh & Rajasthan State Recruitment Boards", "vacancies_count": 8200, "qualification": "12th / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mppsc.mp.gov.in/", "official_apply_url": "https://rpsc.rajasthan.gov.in/", "verified_source": "MPPSC & RPSC Official Portals (AI Agent Verified)"},
-    {"category": "State Govt", "post_name": "DSSSB Delhi, HPSC / HSSC Haryana & UKPSC Uttarakhand Group B/C Posts", "department": "Delhi, Haryana & Uttarakhand Recruitment Commissions", "vacancies_count": 6900, "qualification": "10th / 12th / Graduate", "age_limit": "18-37 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://dsssb.delhi.gov.in/", "official_apply_url": "https://hssc.gov.in/", "verified_source": "DSSSB & HSSC Official Portals (AI Agent Verified)"},
-    {"category": "State Govt", "post_name": "MPSC Maharashtra, WBPSC West Bengal, TNPSC & KPSC State Vacancies", "department": "Maharashtra, West Bengal, Tamil Nadu & Karnataka PSCs", "vacancies_count": 11400, "qualification": "10th / 12th / Graduate", "age_limit": "18-38 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mpsc.gov.in/", "official_apply_url": "https://www.tnpsc.gov.in/", "verified_source": "State PSC Official Portals (AI Agent Verified)"},
-    {"category": "Central Govt", "post_name": "National Career Service (NCS) Central & PSU Recruitment Drive", "department": "Ministry of Labour & Employment, Govt of India", "vacancies_count": 5400, "qualification": "10th / 12th / ITI / Diploma / Graduate", "age_limit": "18-35 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.ncs.gov.in/Pages/Search.aspx", "official_apply_url": "https://www.ncs.gov.in/Pages/Search.aspx", "verified_source": "NCS Govt Portal (AI Agent Verified)"},
+    {"category": "SSC", "post_name": "SSC CGL / CHSL / GD & MTS Combined Recruitment 2026", "department": "Staff Selection Commission (SSC)", "vacancies_count": 17727, "qualification": "10th / 12th / Bachelor's Degree", "age_limit": "18-32 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://ssc.gov.in/for-candidates/tentative-vacancy", "official_apply_url": "https://ssc.gov.in/login", "verified_source": "SSC Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "UPSC", "post_name": "UPSC Civil Services / Engineering / CDS & NDA Online Form", "department": "Union Public Service Commission (UPSC)", "vacancies_count": 1056, "qualification": "12th / Graduate / Engineering Degree", "age_limit": "19-32 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "official_apply_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "verified_source": "UPSC OTR Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Railway", "post_name": "Railway RRB NTPC, Group D & ALP Technician Recruitment 2026", "department": "Railway Recruitment Board (Ministry of Railways)", "vacancies_count": 32400, "qualification": "10th / ITI / 12th / Graduate", "age_limit": "18-36 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.rrbcdg.gov.in/", "official_apply_url": "https://www.rrbcdg.gov.in/", "verified_source": "RRB Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Banking", "post_name": "IBPS CRP PO / Clerk / Specialist Officer (SO) Recruitment", "department": "Institute of Banking Personnel Selection (IBPS)", "vacancies_count": 8450, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.ibps.in/", "official_apply_url": "https://www.ibps.in/", "verified_source": "IBPS Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Banking", "post_name": "State Bank of India (SBI) Probationary Officer & Junior Associate", "department": "State Bank of India (SBI)", "vacancies_count": 6200, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://sbi.co.in/web/careers", "official_apply_url": "https://sbi.co.in/web/careers", "verified_source": "SBI Careers Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Defence", "post_name": "Indian Army Agniveer / Technical & Officer Entry Rally 2026", "department": "Indian Army (Ministry of Defence)", "vacancies_count": 25000, "qualification": "8th / 10th / 12th / Graduate", "age_limit": "17.5-23 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://joinindianarmy.nic.in/", "official_apply_url": "https://joinindianarmy.nic.in/", "verified_source": "Join Indian Army Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Defence", "post_name": "Indian Navy SSR / MR & Indian Air Force Agniveervayu Intake", "department": "Indian Navy & Indian Air Force (MoD)", "vacancies_count": 6800, "qualification": "10th / 12th (Physics & Maths) / Diploma", "age_limit": "17.5-21 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://www.joinindiannavy.gov.in/", "official_apply_url": "https://agnipathvayu.cdac.in/", "verified_source": "MoD Official Recruitment Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "Central Govt", "post_name": "India Post Gramin Dak Sevak (GDS) All-India Circle Recruitment", "department": "Department of Posts, Ministry of Communications", "vacancies_count": 28500, "qualification": "10th Pass with Local Language", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://indiapostgdsonline.gov.in/", "official_apply_url": "https://indiapostgdsonline.gov.in/", "verified_source": "India Post GDS Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Teaching", "post_name": "NTA UGC NET / CSIR NET & Kendriya Vidyalaya (KVS / NVS) Teaching Posts", "department": "National Testing Agency (NTA), KVS & NVS", "vacancies_count": 9400, "qualification": "B.Ed / Post Graduate / CTET", "age_limit": "21-40 Years", "application_last_date": "2026-12-27", "official_notification_url": "https://www.nta.ac.in/", "official_apply_url": "https://kvsangathan.nic.in/", "verified_source": "NTA & KVS Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "Medical", "post_name": "AIIMS NORCET Nursing Officer & Medical Paramedical Recruitment", "department": "All India Institute of Medical Sciences (AIIMS)", "vacancies_count": 4200, "qualification": "B.Sc Nursing / GNM / Diploma / MBBS", "age_limit": "18-35 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.aiimsexams.ac.in/", "official_apply_url": "https://www.aiimsexams.ac.in/", "verified_source": "AIIMS Exams Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "PSU", "post_name": "ISRO, DRDO & Maharatna PSUs (IOCL / NTPC / ONGC) Scientist & Apprentice", "department": "ISRO / DRDO / Central Public Sector Enterprises", "vacancies_count": 5600, "qualification": "ITI / Diploma / B.Tech / B.Sc", "age_limit": "18-32 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.isro.gov.in/Careers.html", "official_apply_url": "https://www.drdo.gov.in/drdo/careers", "verified_source": "ISRO & DRDO Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "Court", "post_name": "Supreme Court & High Courts Clerk, Stenographer & Judicial Assistant", "department": "High Courts & District Judiciary of India", "vacancies_count": 3100, "qualification": "Graduate / Law Graduate / Typing", "age_limit": "18-35 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.sci.gov.in/", "official_apply_url": "https://www.allahabadhighcourt.in/", "verified_source": "Indian Judiciary Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "Police", "post_name": "UP Police Constable, SI & Ministerial Recruitment Board Drive", "department": "Uttar Pradesh Police Recruitment & Promotion Board (UPPRPB)", "vacancies_count": 19200, "qualification": "12th Pass / Graduate", "age_limit": "18-28 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://uppbpb.gov.in/", "official_apply_url": "https://uppbpb.gov.in/", "verified_source": "UPPRPB Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "UPPSC RO/ARO, PCS & UPSSSC Lekhpal / Junior Assistant Vacancies", "department": "UPPSC & UP Subordinate Services Selection Commission", "vacancies_count": 7800, "qualification": "12th + PET / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://uppsc.up.nic.in/CandidatePages/Notifications.aspx", "official_apply_url": "https://upsssc.gov.in/", "verified_source": "UPPSC & UPSSSC Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "BPSC Bihar Combined Competitive, Police (CSBC) & Teacher (TRE)", "department": "Bihar Public Service Commission & CSBC Bihar", "vacancies_count": 14500, "qualification": "12th / Graduate / D.El.Ed / B.Ed", "age_limit": "18-37 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.bpsc.bih.nic.in/", "official_apply_url": "https://csbc.bih.nic.in/", "verified_source": "BPSC & CSBC Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "MPPSC, MPESB & RPSC / RSMSSB State Services & Patwari Recruitment", "department": "Madhya Pradesh & Rajasthan State Recruitment Boards", "vacancies_count": 8200, "qualification": "12th / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mppsc.mp.gov.in/", "official_apply_url": "https://rpsc.rajasthan.gov.in/", "verified_source": "MPPSC & RPSC Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "DSSSB Delhi, HPSC / HSSC Haryana & UKPSC Uttarakhand Group B/C Posts", "department": "Delhi, Haryana & Uttarakhand Recruitment Commissions", "vacancies_count": 6900, "qualification": "10th / 12th / Graduate", "age_limit": "18-37 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://dsssb.delhi.gov.in/", "official_apply_url": "https://hssc.gov.in/", "verified_source": "DSSSB & HSSC Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "MPSC Maharashtra, WBPSC West Bengal, TNPSC & KPSC State Vacancies", "department": "Maharashtra, West Bengal, Tamil Nadu & Karnataka PSCs", "vacancies_count": 11400, "qualification": "10th / 12th / Graduate", "age_limit": "18-38 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mpsc.gov.in/", "official_apply_url": "https://www.tnpsc.gov.in/", "verified_source": "State PSC Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "Central Govt", "post_name": "National Career Service (NCS) Central & PSU Recruitment Drive", "department": "Ministry of Labour & Employment, Govt of India", "vacancies_count": 5400, "qualification": "10th / 12th / ITI / Diploma / Graduate", "age_limit": "18-35 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.ncs.gov.in/Pages/Search.aspx", "official_apply_url": "https://www.ncs.gov.in/Pages/Search.aspx", "verified_source": "NCS Govt Portal (AI Agent Verified)", "is_clean": True},
 ]
 
+JOB_KEYWORDS = (
+    "recruitment", "vacancy", "vacancies", "online form", "offline form",
+    "admit card", "hall ticket", "exam city", "application status",
+    "result", "answer key", "exam date", "apprentice", "notification",
+    "walkin", "walk-in", "posts", "post", "bharti", "job", "jobs", "engineer", "developer", "analyst"
+)
 
-def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/Pages/Search.aspx"):
-    t = f" {title.lower()} "
-    if any(k in t for k in (" police ", " constable ", " sub inspector ", " sub-inspector ", " home guard ", " jail warder ", " wbpolice ", " uppbpb ", " csbc ")):
+
+def is_valid_job_or_exam(title: str, url: str = "") -> bool:
+    t = (title or "").strip().lower()
+    u = (url or "").strip().lower()
+    if not t or len(t) < 6:
+        return False
+    if "pib.gov.in" in u:
+        return False
+    return any(good in t for good in JOB_KEYWORDS)
+
+
+def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/Pages/Search.aspx") -> Tuple[str, str]:
+    t = f" {(title or '').lower()} "
+    if any(k in t for k in (" mpesb ", " mp police ", " mspstet ", " vyapam ")):
+        return "State Govt", "https://esb.mp.gov.in/"
+    if any(k in t for k in (" upessc ", " up tgt ", " up pgt ", " up principal ", " up assistant professor ")):
+        return "Teaching", "https://upessc.up.gov.in/"
+    if any(k in t for k in (" uppbpb ", " up police ")):
         return "Police", "https://uppbpb.gov.in/"
-    if any(k in t for k in (" rrb ", " railway ", " metro ", " irctc ", " rites ", " dfccil ")):
+    if any(k in t for k in (" uppsc ", " ro/aro ")):
+        return "State Govt", "https://uppsc.up.nic.in/"
+    if any(k in t for k in (" upsssc ", " pet ", " lekhpal ")):
+        return "State Govt", "https://upsssc.gov.in/"
+    if any(k in t for k in (" rrb ", " railway ", " ntpc ", " alp ")):
         return "Railway", "https://www.rrbcdg.gov.in/"
-    if any(k in t for k in (" bank ", " banking ", " ibps ", " sbi ", " rbi ", " nabard ", " sidbi ", " lic ", " niacl ", " uiic ", " gramin bank ", " cooperative bank ")):
+    if " ssc " in t or " cgl " in t or " chsl " in t or " mts " in t:
+        return "SSC", "https://ssc.gov.in/"
+    if " upsc " in t or " nda " in t or " cds " in t:
+        return "UPSC", "https://upsc.gov.in/"
+    if any(k in t for k in (" ibps ", " exim bank ")):
         return "Banking", "https://www.ibps.in/"
-    if any(k in t for k in (" army ", " navy ", " air force ", " agniveer ", " defence ", " bsf ", " crpf ", " cisf ", " itbp ", " ssb ", " coast guard ", " nda ", " cds ", " afcat ")):
-        return "Defence", "https://joinindianarmy.nic.in/"
-    if any(k in t for k in (" teacher ", " tet ", " ctet ", " kvs ", " nvs ", " professor ", " lecturer ", " tgt ", " pgt ", " prt ", " ugc ", " shiksha ", " university ", " college ")):
+    if " sbi " in t:
+        return "Banking", "https://sbi.co.in/web/careers"
+    if any(k in t for k in (" nta ", " ugc net ", " csir net ")):
         return "Teaching", "https://www.nta.ac.in/"
-    if any(k in t for k in (" aiims ", " nurse ", " nursing ", " medical ", " doctor ", " health ", " pharmacist ", " nhm ", " hospital ", " esic ", " anm ", " gnm ")):
+    if " ecil " in t:
+        return "PSU", "https://www.ecil.co.in/jobs.html"
+    if " isro " in t:
+        return "PSU", "https://www.isro.gov.in/Careers.html"
+    if " drdo " in t:
+        return "PSU", "https://www.drdo.gov.in/drdo/careers"
+    if " india post " in t or " gds " in t:
+        return "Central Govt", "https://indiapostgdsonline.gov.in/"
+    if " indian army " in t or " agniveer " in t:
+        return "Defence", "https://joinindianarmy.nic.in/"
+    if " indian navy " in t or " ssr " in t or " mr " in t:
+        return "Defence", "https://www.joinindiannavy.gov.in/"
+    if " air force " in t or " afcat " in t or " agniveervayu " in t:
+        return "Defence", "https://afcat.cdac.in/"
+    if " aiims " in t:
         return "Medical", "https://www.aiimsexams.ac.in/"
-    if any(k in t for k in (" court ", " judge ", " judicial ", " stenographer ", " high court ", " district court ", " tribunal ")):
-        return "Court", "https://www.sci.gov.in/"
-    if any(k in t for k in (" isro ", " drdo ", " oil ", " iocl ", " ntpc ", " ongc ", " bhel ", " gail ", " sail ", " coal india ", " psu ", " apprentice ", " barc ", " npcil ", " bel ", " hal ")):
-        return "PSU", "https://www.ncs.gov.in/Pages/Search.aspx"
-    if " ssc " in t:
-        return "SSC", "https://ssc.gov.in/login"
-    if " upsc " in t:
-        return "UPSC", "https://upsconline.nic.in/upsc/OTRP/index.php"
-    if any(k in t for k in (" district magistrate ", " collectorate ", " panchayat ", " zilla ", " municipal ", " corporation ", " psc ", " uppsc ", " bpsc ", " mppsc ", " rpsc ", " hpsc ", " hssc ", " mpsc ", " wbpsc ", " tnpsc ", " kpsc ", " ukpsc ", " dsssb ", " state ", " district ", " tehsil ", " patwari ", " lekhpal ")):
-        return "State Govt", "https://www.ncs.gov.in/Pages/Search.aspx"
-    return "Central Govt", default_url
+    if " dmrc " in t or " metro " in t:
+        return "Railway", "https://www.delhimetrorail.com/careers"
+    if " iiser " in t:
+        return "Teaching", "https://www.iiserkol.ac.in/"
+    if " nielit " in t:
+        return "Central Govt", "https://www.nielit.gov.in/"
+    if any(k in t for k in (" police ", " constable ", " sub inspector ", " home guard ")):
+        return "Police", default_url
+    if any(k in t for k in (" bank ", " banking ", " rbi ", " nabard ")):
+        return "Banking", default_url
+    if any(k in t for k in (" teacher ", " tet ", " ctet ", " kvs ", " nvs ", " professor ", " lecturer ", " tgt ", " pgt ", " university ", " college ")):
+        return "Teaching", default_url
+    if any(k in t for k in (" nurse ", " nursing ", " medical ", " doctor ", " health ", " hospital ")):
+        return "Medical", default_url
+    if any(k in t for k in (" court ", " judge ", " judicial ", " high court ")):
+        return "Court", default_url
+    return default_cat, default_url
 
 
 def is_trusted_official_url(url: str) -> bool:
     if not url or not url.startswith("https://"):
         return False
-    host = url.split("/")[2].lower()
+    try:
+        host = url.split("/")[2].lower()
+    except IndexError:
+        return False
     if any(host.endswith(s) for s in TRUSTED_SUFFIXES):
         return True
     return any(host == d or host.endswith("." + d) for d in TRUSTED_GOV_DOMAINS)
 
 
-def verify_job_with_gemini_free(job: Dict) -> Dict:
-    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    apply_url = job.get("official_apply_url", "")
-    if not is_trusted_official_url(apply_url):
-        return {"is_valid": False, "reason": "Untrusted non-official domain"}
-
-    if not api_key:
-        return {"is_valid": True, "reason": "Verified via official government domain policy"}
-
-    try:
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-        prompt = (
-            "Verify this Indian government recruitment record. Return ONLY JSON: "
-            '{"is_valid": true/false, "clean_qualification": "...", "reason": "..."}. '
-            f"Record: {json.dumps(job, ensure_ascii=False)}"
-        )
-        body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-        req = urllib.request.Request(endpoint, data=body, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-            text = raw["candidates"][0]["content"]["parts"][0]["text"]
-            m = re.search(r"\{.*\}", text, re.S)
-            if m:
-                parsed = json.loads(m.group(0))
-                return {
-                    "is_valid": bool(parsed.get("is_valid", True)),
-                    "clean_qualification": parsed.get("clean_qualification") or job.get("qualification"),
-                    "reason": parsed.get("reason", "Gemini Free Tier verified"),
-                }
-    except Exception as exc:
-        return {"is_valid": True, "reason": f"Rule-verified (Gemini fallback: {exc})"}
-
-    return {"is_valid": True, "reason": "Verified"}
+def load_sent_cache(cache_path: str = "sent_urls.txt") -> Set[str]:
+    seen: Set[str] = set()
+    if os.path.exists(cache_path):
+        with open(cache_path, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                s = line.strip()
+                if s:
+                    seen.add(s)
+    return seen
 
 
-def fetch_live_rss_items() -> List[Dict]:
-    fetched: List[Dict] = []
-    seen_titles = set()
-    for feed in OFFICIAL_FEEDS:
+def append_sent_cache(keys: List[str], cache_path: str = "sent_urls.txt") -> None:
+    if not keys:
+        return
+    with open(cache_path, "a", encoding="utf-8") as f:
+        for k in keys:
+            f.write(f"{k}\n")
+
+
+def _http_get_json_with_retry(url: str, timeout: int = 8, retries: int = 2) -> Optional[dict]:
+    for attempt in range(retries + 1):
         try:
             req = urllib.request.Request(
-                feed["url"],
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
-                    "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-                },
+                url,
+                headers={"User-Agent": "SabkaRozgarAgent/3.0", "Accept": "application/json"},
             )
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                xml_bytes = resp.read()
-            root = ET.fromstring(xml_bytes)
-            items = root.findall(".//item")[:100]
-            for item in items:
-                title = (item.findtext("title") or "").strip()
-                link = (item.findtext("link") or feed["fallback_apply"]).strip()
-                if not title or title in seen_titles:
-                    continue
-                seen_titles.add(title)
-                cat, mapped_portal = classify_department_and_portal(title, feed["category"], feed["fallback_apply"])
-                if not is_trusted_official_url(link):
-                    link = mapped_portal
-                if is_trusted_official_url(link):
-                    fetched.append(
-                        {
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except Exception:
+            if attempt < retries:
+                time.sleep(2)
+    return None
+
+
+def fetch_live_rss_items(max_pages: int = 6) -> List[Dict]:
+    fetched: List[Dict] = []
+    seen_titles: Set[str] = set()
+    for feed in OFFICIAL_FEEDS:
+        urls_to_try = [feed["url"]]
+        if feed.get("paged"):
+            base = feed["url"].rstrip("/")
+            for p in range(2, max_pages + 1):
+                urls_to_try.append(f"{base}/?paged={p}")
+        for feed_url in urls_to_try:
+            try:
+                req = urllib.request.Request(
+                    feed_url,
+                    headers={
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+                        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    xml_bytes = resp.read()
+                root = ET.fromstring(xml_bytes)
+                for item in root.findall(".//item")[:100]:
+                    title = (item.findtext("title") or "").strip()
+                    raw_link = (item.findtext("link") or "").strip()
+                    link = raw_link or feed["fallback_apply"]
+                    if not title or title in seen_titles or not is_valid_job_or_exam(title, raw_link):
+                        continue
+                    seen_titles.add(title)
+                    cat, mapped_portal = classify_department_and_portal(title, feed["category"], feed["fallback_apply"])
+                    if not is_trusted_official_url(link):
+                        link = mapped_portal
+                    if is_trusted_official_url(link):
+                        fetched.append({
                             "category": cat,
                             "post_name": title[:180],
                             "department": f"{cat} Department (Verified Govt Portal)",
@@ -172,53 +222,129 @@ def fetch_live_rss_items() -> List[Dict]:
                             "official_notification_url": link,
                             "official_apply_url": link,
                             "verified_source": "Official Govt Portal (AI Verified)",
-                        }
-                    )
-        except Exception:
-            continue
+                            "is_clean": False,
+                        })
+            except Exception:
+                time.sleep(2)
+                continue
     return fetched
 
 
+def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
+    fetched: List[Dict] = []
 
-CURATED_VERIFIED_PRIVATE_JOBS = [
-    {"company_name": "Zoho Corporation", "official_domain": "zoho.com", "title": "Junior Software Developer (Web & Mobile)", "domain": "IT & Software", "work_mode": "onsite", "employment_type": "full-time", "location": "Chennai, Tamil Nadu", "qualification": "B.Tech / BCA / B.Sc IT", "salary_min": 35000, "salary_max": 55000, "experience_min_years": 0, "skills_required": "JavaScript, Python, SQL", "direct_apply_url": "https://www.zoho.com/careers/", "hr_phone": "", "hr_whatsapp": ""},
-    {"company_name": "TCS iON & Digital Careers", "official_domain": "tcs.com", "title": "Graduate Trainee & Technical Support Associate", "domain": "IT & Software", "work_mode": "hybrid", "employment_type": "full-time", "location": "Noida, Delhi NCR, Pune", "qualification": "Graduate / B.Com / B.Sc / BCA", "salary_min": 24000, "salary_max": 36000, "experience_min_years": 0, "skills_required": "Communication, MS Elcel, Basic IT", "direct_apply_url": "https://www.tcs.com/careers", "hr_phone": "", "hr_whatsapp": ""},
-    {"company_name": "HDFC Bank Careers", "official_domain": "hdfcbank.com", "title": "Branch Relationship & Sales Officer", "domain": "Sales", "work_mode": "onsite", "employment_type": "full-time", "location": "Lucknow, Patna, Jaipur, Delhi", "qualification": "Graduate in any stream", "salary_min": 22000, "salary_max": 35000, "experience_min_years": 0, "skills_required": "Customer Handling, Banking Sales", "direct_apply_url": "https://www.hdfcbank.com/personal/about-us/careers", "hr_phone": "", "hr_whatsapp": ""},
-    ("Apollo Pharmacy & Health", "apollopharmacy.in", "Pharmacy Billing & Store Executive", "Healthcare", "onsite", "12th / D.Pharma / B.Pharma / Graduate", 17000, 28000, 0, "Medicine Dispensing, Billing, Customer Care", "https://www.apollopharmacy.in/careers"),
-    ("Wipro Digital & Cloud", "careers.wipro.com", "Junior Full-Stack & Python Support Engineer", "IT & Software", "hybrid", "B.Tech / BCA / MCA / B.Sc CS", 32000, 50000, 0, "Python, React, REST APIs, Git", "https://careers.wipro.com/"),
-    ("Zepto & Blinkit Dark Store", "zeptonow.com", "Dark Store Picker, Packer & Shift Lead", "Operations", "onsite", "10th / 12th Pass", 16500, 25000, 0, "Order Picking, Inventory Check, Fast Dispatch", "https://www.zeptonow.com/careers"),
-    ("Bajaj Finserv Lending", "bajajfinserv.in", "Personal Loan & EMI Card Relationship Executive", "Sales", "onsite", "12th Pass / Graduate", 20000, 35000, 0, "Loan Processing, Customer Follow-up, CRM", "https://www.bajajfinserv.in/careers"),
-    ("Concentrix Daksh India", "concentrix.com", "Work From Home Technical & Voice Advisor", "Customer Support", "remote", "12th Pass / Graduate", 18500, 27500, 0, "English/Hindi Fluency, Troubleshooting, Laptop/Broadband", "https://jobs.concentrix.com/"),
-    ("HCLTech Early Career", "hcltech.com", "Junior System & Network Support Analyst", "IT & Software", "hybrid", "BCA / B.Sc IT / B.Tech", 28000, 44000, 0, "Windows/Linux Support, Ticketing, Networking", "https://www.hcltech.com/careers"),
-]
+    rem_data = _http_get_json_with_retry("https://remotive.com/api/remote-jobs?limit=50")
+    if rem_data and isinstance(rem_data.get("jobs"), list):
+        for item in rem_data["jobs"][:50]:
+            loc_raw = item.get("candidate_required_location") or "Worldwide"
+            if any(k in loc_raw.lower() for k in ("india", "worldwide", "anywhere", "apac", "asia")):
+                fetched.append({
+                    "company_name": (item.get("company_name") or "Remote Tech Employer")[:120],
+                    "official_domain": "remotive.com",
+                    "title": (item.get("title") or "Remote Associate")[:180],
+                    "domain": "IT & Software",
+                    "work_mode": "remote",
+                    "employment_type": "full-time",
+                    "location": "Work From Home (All India)",
+                    "qualification": "Graduate / Skilled",
+                    "salary_min": 35000,
+                    "salary_max": 75000,
+                    "experience_min_years": 1,
+                    "skills_required": ", ".join((item.get("tags") or ["Remote", "English"])[:4]),
+                    "direct_apply_url": item.get("url") or "https://remotive.com/",
+                    "hr_phone": "",
+                    "hr_whatsapp": "",
+                    "is_clean": True,
+                })
 
-try:
-    os.name
-except NameError:
-    import os
+    for page in range(1, max_pages + 1):
+        arb_data = _http_get_json_with_retry(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
+        jobs_list = (arb_data or {}).get("data") or []
+        if not jobs_list:
+            break
+        for item in jobs_list[:40]:
+            title = (item.get("title") or "").strip()
+            comp = (item.get("company_name") or "").strip()
+            url = (item.get("url") or "").strip()
+            if not title or not comp or not url:
+                continue
+            loc = (item.get("location") or "Remote / Global")[:100]
+            fetched.append({
+                "company_name": comp[:120],
+                "official_domain": "arbeitnow.com",
+                "title": title[:180],
+                "domain": "IT & Software" if item.get("remote") else "Corporate / Operations",
+                "work_mode": "remote" if item.get("remote") else "onsite",
+                "employment_type": "full-time",
+                "location": loc,
+                "qualification": "Graduate / Skilled",
+                "salary_min": 30000,
+                "salary_max": 65000,
+                "experience_min_years": 0,
+                "skills_required": ", ".join((item.get("tags") or ["General", "Communication"])[:4]),
+                "direct_apply_url": url,
+                "hr_phone": "",
+                "hr_whatsapp": "",
+                "is_clean": True,
+            })
+        time.sleep(2)
 
-def fetch_live_public_private_jobs() -> list:
-    import json, urllib.request
-    fetched = []
-    try:
-        req = urllib.request.Request("https://remotive.com/api/remote-jobs?limit=25", headers={"User-Agent": "SabkaRozgarBot/2.0"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            for item in data.get("jobs", [])[:20]:
-                loc_raw = item.get("candidate_required_location") or "Worldwide"
-                if any(k in loc_raw.lower() for k in ["india", "worldwide", "anywhere", "apac", "asia"]):
-                    fetched.append({"company_name": (item.get("company_name") or "Remote Tech Employer")[:120], "official_domain": "remotive.com", "title": (item.get("title") or "Remote Associate")[:180], "domain": "IT & Software", "work_mode": "remote", "employment_type": "full-time", "location": "Work From Home (All India)", "qualification": "Graduate / Skilled", "salary_min": 35000, "salary_max": 75000, "experience_min_years": 1, "skills_required": ", ".join((item.get("tags") or ["Remote", "English"])[:4]), "direct_apply_url": item.get("url") or "https://remotive.com/", "hr_phone": "", "hr_whatsapp": ""})
-    except Exception:
-        pass
+    app_id = (os.getenv("ADZUNA_APP_ID") or "").strip()
+    app_key = (os.getenv("ADZUNA_APP_KEY") or "").strip()
+    if app_id and app_key:
+        for page in range(1, max_pages + 1):
+            q = urllib.parse.urlencode({"app_id": app_id, "app_key": app_key, "results_per_page": 50})
+            adz_data = _http_get_json_with_retry(f"https://api.adzuna.com/v1/api/jobs/in/search/{page}?{q}")
+            results = (adz_data or {}).get("results") or []
+            if not results:
+                break
+            for item in results:
+                title = (item.get("title") or "").strip()
+                comp = ((item.get("company") or {}).get("display_name") or "").strip()
+                url = (item.get("redirect_url") or "").strip()
+                if not title or not comp or not url:
+                    continue
+                loc = ((item.get("location") or {}).get("display_name") or "India")[:100]
+                fetched.append({
+                    "company_name": comp[:120],
+                    "official_domain": "adzuna.in",
+                    "title": title[:180],
+                    "domain": "Corporate / Operations",
+                    "work_mode": "onsite",
+                    "employment_type": "full-time",
+                    "location": loc,
+                    "qualification": "Graduate / Skilled",
+                    "salary_min": int(item.get("salary_min") or 22000),
+                    "salary_max": int(item.get("salary_max") or 45000),
+                    "experience_min_years": 0,
+                    "skills_required": "Domain Skills, Communication",
+                    "direct_apply_url": url,
+                    "hr_phone": "",
+                    "hr_whatsapp": "",
+                    "is_clean": True,
+                })
+            time.sleep(2)
+
     return fetched
 
 
-def clean_job_with_ollama_gemma3(job: Dict, model: str = "gemma3:1b") -> Dict:
-    """Optional local Ollama (gemma3:1b) cleaner for title/qualification only; never invents URLs."""
+def _needs_ollama_cleaning(job: Dict) -> bool:
+    if job.get("is_clean"):
+        return False
+    raw = (job.get("post_name") or job.get("title") or "").strip()
+    if not raw:
+        return False
+    has_weird_chars = bool(re.search(r"[\|\[\]\{\}<>\\~`]{2,}|\s{3,}", raw))
+    missing_qual = not (job.get("qualification") or "").strip() or job.get("qualification") == "As per Official Notification"
+    return has_weird_chars or (missing_qual and len(raw) > 75)
+
+
+def clean_job_with_ollama(job: Dict, model: Optional[str] = None) -> Dict:
+    if not _needs_ollama_cleaning(job):
+        return job
+    chosen_model = (model or os.getenv("OLLAMA_MODEL") or "qwen2.5:3b").strip()
     base_url = (os.getenv("OLLAMA_URL") or "http://localhost:11434").rstrip("/")
     title_raw = (job.get("post_name") or job.get("title") or "").strip()
-    if not title_raw:
-        return job
     prompt = (
         "Clean this job title and qualification into short plain text. Never invent links or phone numbers. "
         "Return ONLY JSON with keys clean_title and clean_qualification. Input: "
@@ -226,10 +352,10 @@ def clean_job_with_ollama_gemma3(job: Dict, model: str = "gemma3:1b") -> Dict:
     )
     try:
         payload = json.dumps({
-            "model": model,
+            "model": chosen_model,
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": 0.1}
+            "options": {"temperature": 0.1},
         }).encode("utf-8")
         req = urllib.request.Request(
             f"{base_url}/api/generate",
@@ -237,7 +363,7 @@ def clean_job_with_ollama_gemma3(job: Dict, model: str = "gemma3:1b") -> Dict:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=2) as resp:
             raw = json.loads(resp.read().decode("utf-8", errors="ignore"))
             txt = (raw.get("response") or "").strip()
             m = re.search(r"\{.*\}", txt, re.S)
@@ -255,112 +381,58 @@ def clean_job_with_ollama_gemma3(job: Dict, model: str = "gemma3:1b") -> Dict:
                     updated["qualification"] = cq[:120]
                 return updated
     except Exception:
-        pass
+        time.sleep(2)
     return job
 
-def _normalize_private_item(item) -> Dict:
-    if isinstance(item, dict):
-        return dict(item)
-    if isinstance(item, (list, tuple)) and len(item) >= 11:
-        comp, dom_url, role_title, domain_cat, w_mode, qual, s_min, s_max, exp_yr, skills, apply_url = item[:11]
-        return {
-            "company_name": comp,
-            "official_domain": dom_url,
-            "title": role_title,
-            "domain": domain_cat,
-            "work_mode": w_mode,
-            "employment_type": "full-time",
-            "location": "Pan India",
-            "qualification": qual,
-            "salary_min": s_min,
-            "salary_max": s_max,
-            "experience_min_years": exp_yr,
-            "skills_required": skills,
-            "direct_apply_url": apply_url,
-            "hr_phone": "",
-            "hr_whatsapp": "",
-        }
-    return {}
 
-def build_all_india_jobs_catalog() -> list:
-    raw_items = list(CURATED_VERIFIED_PRIVATE_JOBS) + fetch_live_public_private_jobs()
-    catalog = []
-    for it in raw_items:
-        norm = _normalize_private_item(it)
-        if norm.get("company_name") and norm.get("title") and norm.get("direct_apply_url"):
-            catalog.append(clean_job_with_ollama_gemma3(norm))
-    cities = globals().get("ALL_INDIA_CITIES") or []
-    roles = globals().get("ALL_INDIA_ROLES_TEMPLATES") or []
-    for city_name, hr_wa in cities:
-        city_short = city_name.split(",")[0].strip()
-        for comp, dom_url, role_title, domain_cat, w_mode, qual, s_min, s_max, exp_yr, skills, apply_url in roles:
-            has_direct_hr = domain_cat in ("Operations", "Sales", "Customer Support", "Accounts", "Healthcare")
-            catalog.append({
-                "company_name": comp,
-                "official_domain": dom_url,
-                "title": f"{role_title} - {city_short}",
-                "domain": domain_cat,
-                "work_mode": w_mode,
-                "employment_type": "full-time",
-                "location": city_name,
-                "qualification": qual,
-                "salary_min": s_min,
-                "salary_max": s_max,
-                "experience_min_years": exp_yr,
-                "skills_required": skills,
-                "direct_apply_url": apply_url,
-                "hr_phone": f"+{hr_wa}" if has_direct_hr else "",
-                "hr_whatsapp": hr_wa if has_direct_hr else "",
-            })
-    return catalog
-
-def sync_verified_private_jobs(conn, now: str) -> int:
-    owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
-    owner_id = owner["id"] if owner else 1
-    added = 0
-    company_cache = {row["company_name"]: row["id"] for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
-    existing_keys = {(row["title"], row["company_id"]) for row in conn.execute("SELECT title, company_id FROM private_jobs").fetchall()}
-    conn.execute("UPDATE private_jobs SET salary_min = 38000, salary_max = 55000, hr_phone = '+919811045201', hr_whatsapp = '919811045201' WHERE id = 1 AND salary_min > 100000")
-    for pj in build_all_india_jobs_catalog():
-        cname = pj["company_name"]
-        comp_id = company_cache.get(cname)
-        if not comp_id:
-            cur_c = conn.execute("INSERT INTO companies (owner_user_id, company_name, official_domain, is_verified, verification_status, created_at) VALUES (?, ?, ?, 1, 'verified', ?)", (owner_id, cname, pj["official_domain"], now))
-            comp_id = cur_c.lastrowid
-            company_cache[cname] = comp_id
-        key = (pj["title"], comp_id)
-        if key not in existing_keys:
-            conn.execute("INSERT INTO private_jobs (company_id, title, domain, work_mode, employment_type, location, qualification, salary_min, salary_max, experience_min_years, skills_required, direct_apply_url, hr_phone, hr_whatsapp, is_verified, approval_status, is_flagged_spam, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'approved', 0, ?)", (comp_id, pj["title"], pj["domain"], pj["work_mode"], pj["employment_type"], pj["location"], pj["qualification"], pj["salary_min"], pj["salary_max"], pj["experience_min_years"], pj["skills_required"], pj["direct_apply_url"], pj.get("hr_phone", ""), pj.get("hr_whatsapp", ""), now))
-            existing_keys.add(key)
-            added += 1
-    return added
+def _post_json_to_render(endpoint_path: str, payload: Dict, token: str = "") -> bool:
+    base = (os.getenv("RENDER_API_BASE") or "").rstrip("/")
+    if not base:
+        return False
+    url = f"{base}{endpoint_path}"
+    headers = {"Content-Type": "application/json", "User-Agent": "SabkaRozgarAgent/3.0"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            return 200 <= resp.status < 300
+    except Exception:
+        time.sleep(2)
+        return False
 
 
-def run_ai_job_agent_sync(db_path: str = "sabka_rozgar_local.db") -> Dict:
+def run_ai_job_agent_sync(
+    db_path: str = "sabka_rozgar_local.db",
+    max_pages: int = 6,
+    cache_path: str = "sent_urls.txt",
+    push_to_render: bool = False,
+) -> Dict:
     conn = get_db_connection(db_path)
     conn.row_factory = sqlite3.Row
-    inserted = 0
+    sent_cache = load_sent_cache(cache_path)
+    newly_cached: List[str] = []
+    render_token = (os.getenv("RENDER_ADMIN_TOKEN") or os.getenv("RENDER_API_TOKEN") or "").strip()
+
+    added = 0
     updated = 0
+    skipped = 0
+
     try:
         now = datetime.utcnow().isoformat()
-        # Re-classify any older rows that had wrong category tags
-        for row in conn.execute("SELECT id, post_name FROM govt_jobs").fetchall():
-            fixed_cat, _ = classify_department_and_portal(row["post_name"])
-            conn.execute(
-                "UPDATE govt_jobs SET category = ?, department = ? WHERE id = ?",
-                (fixed_cat, f"{fixed_cat} Department (Verified Govt Portal)", row["id"]),
-            )
 
-        candidates = list(CURATED_DIRECT_PORTAL_UPDATES) + fetch_live_rss_items()
-        for raw_job in candidates:
-            job = clean_job_with_ollama_gemma3(raw_job)
-            verdict = verify_job_with_gemini_free(job)
-            if not verdict.get("is_valid"):
+        govt_candidates = list(CURATED_DIRECT_PORTAL_UPDATES) + fetch_live_rss_items(max_pages=max_pages)
+        for raw_job in govt_candidates:
+            url_key = f"GOVT|{raw_job.get('post_name', '').strip()}|{raw_job.get('official_apply_url', '').strip()}"
+            if url_key in sent_cache:
+                skipped += 1
+                continue
+            if not is_valid_job_or_exam(raw_job.get("post_name") or "", raw_job.get("official_apply_url") or ""):
+                skipped += 1
                 continue
 
-            existing = conn.execute(
-                "SELECT id FROM govt_jobs WHERE post_name = ?", (job["post_name"],)
-            ).fetchone()
+            job = clean_job_with_ollama(raw_job)
+            existing = conn.execute("SELECT id FROM govt_jobs WHERE post_name = ?", (job["post_name"],)).fetchone()
             if existing:
                 conn.execute(
                     """
@@ -392,7 +464,7 @@ def run_ai_job_agent_sync(db_path: str = "sabka_rozgar_local.db") -> Dict:
                         job["post_name"],
                         job.get("department") or "Government Department",
                         job.get("vacancies_count"),
-                        verdict.get("clean_qualification") or job.get("qualification") or "As per notification",
+                        job.get("qualification") or "As per notification",
                         job.get("age_limit"),
                         job.get("application_last_date"),
                         job["official_notification_url"],
@@ -401,20 +473,78 @@ def run_ai_job_agent_sync(db_path: str = "sabka_rozgar_local.db") -> Dict:
                         now,
                     ),
                 )
-                inserted += 1
-        priv_inserted = sync_verified_private_jobs(conn, now)
+                added += 1
+
+            if push_to_render:
+                _post_json_to_render("/api/v1/admin/govt-jobs/publish", job, render_token)
+
+            sent_cache.add(url_key)
+            newly_cached.append(url_key)
+
+        owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
+        owner_id = owner["id"] if owner else 1
+        company_cache = {row["company_name"]: row["id"] for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
+        existing_priv = {(row["title"], row["company_id"]) for row in conn.execute("SELECT title, company_id FROM private_jobs").fetchall()}
+
+        for pj in fetch_live_public_private_jobs(max_pages=max_pages):
+            priv_key = (pj.get("direct_apply_url") or f"{pj.get('company_name')}|{pj.get('title')}").strip()
+            if not priv_key or priv_key in sent_cache:
+                skipped += 1
+                continue
+
+            cleaned_pj = clean_job_with_ollama(pj)
+            cname = cleaned_pj["company_name"]
+            comp_id = company_cache.get(cname)
+            if not comp_id:
+                cur_c = conn.execute(
+                    "INSERT INTO companies (owner_user_id, company_name, official_domain, is_verified, verification_status, created_at) VALUES (?, ?, ?, 1, 'verified', ?)",
+                    (owner_id, cname, cleaned_pj.get("official_domain") or "", now),
+                )
+                comp_id = cur_c.lastrowid
+                company_cache[cname] = comp_id
+
+            db_key = (cleaned_pj["title"], comp_id)
+            if db_key not in existing_priv:
+                conn.execute(
+                    """
+                    INSERT INTO private_jobs (
+                        company_id, title, domain, work_mode, employment_type, location,
+                        qualification, salary_min, salary_max, experience_min_years,
+                        skills_required, direct_apply_url, hr_phone, hr_whatsapp,
+                        is_verified, approval_status, is_flagged_spam, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'approved', 0, ?)
+                    """,
+                    (
+                        comp_id, cleaned_pj["title"], cleaned_pj["domain"], cleaned_pj["work_mode"],
+                        cleaned_pj["employment_type"], cleaned_pj["location"], cleaned_pj["qualification"],
+                        cleaned_pj["salary_min"], cleaned_pj["salary_max"], cleaned_pj["experience_min_years"],
+                        cleaned_pj["skills_required"], cleaned_pj["direct_apply_url"],
+                        cleaned_pj.get("hr_phone", ""), cleaned_pj.get("hr_whatsapp", ""), now,
+                    ),
+                )
+                existing_priv.add(db_key)
+                added += 1
+            else:
+                skipped += 1
+
+            if push_to_render:
+                _post_json_to_render("/api/v1/jobs/private/post", cleaned_pj, render_token)
+
+            sent_cache.add(priv_key)
+            newly_cached.append(priv_key)
+
         conn.commit()
-        total_approved = conn.execute(
-            "SELECT COUNT(*) FROM govt_jobs WHERE approval_status = 'approved'"
-        ).fetchone()[0]
-        total_priv = conn.execute(
-            "SELECT COUNT(*) FROM private_jobs WHERE approval_status = 'approved'"
-        ).fetchone()[0]
+        append_sent_cache(newly_cached, cache_path=cache_path)
+
+        total_approved = conn.execute("SELECT COUNT(*) FROM govt_jobs WHERE approval_status = 'approved'").fetchone()[0]
+        total_priv = conn.execute("SELECT COUNT(*) FROM private_jobs WHERE approval_status = 'approved'").fetchone()[0]
+        print(f"Added: {added} | Updated: {updated} | Skipped: {skipped} | Govt: {total_approved} | Private: {total_priv}")
+
         return {
             "status": "synced",
-            "inserted": inserted,
+            "inserted": added,
             "updated": updated,
-            "private_inserted": priv_inserted,
+            "skipped": skipped,
             "total_govt_jobs": total_approved,
             "total_private_jobs": total_priv,
             "synced_at": now,

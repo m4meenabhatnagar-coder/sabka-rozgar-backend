@@ -1,3 +1,13 @@
+﻿
+def configure_sqlite_conn(conn):
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=60000")
+        conn.execute("PRAGMA synchronous=NORMAL")
+    except Exception:
+        pass
+    return conn
+
 
 class _RowAccess(dict):
     def __getitem__(self, key):
@@ -64,7 +74,7 @@ class PgCursorWrapper:
         return s
 
     def execute(self, sql: str, params=()):
-        adapted = _adapt_sql(sql)
+        adapted = self._adapt_sql(sql)
         clean_params = params
         if params and ("is_verified" in adapted.lower() or "boolean" in adapted.lower()):
             clean_params = tuple(
@@ -139,6 +149,6 @@ def get_db_connection(db_path: str = DB_PATH):
             raise RuntimeError("psycopg2-binary is not installed")
         conn = psycopg2.connect(DATABASE_URL)
         return PgConnWrapper(conn)
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=60.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    return conn
+    return configure_sqlite_conn(conn)

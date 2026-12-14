@@ -32,9 +32,9 @@ app.add_middleware(
 def send_otp_email(to_email: str, otp: str):
     import json, urllib.request
     api_key = (os.getenv("BREVO_API_KEY") or "").strip()
-    sender_email = (os.getenv("SMTP_EMAIL") or "sabkarozgar.official@gmail.com").strip()
     if not api_key:
-        raise RuntimeError("BREVO_API_KEY is not set in Render Environment")
+        return False
+    sender_email = (os.getenv("SMTP_EMAIL") or "sabkarozgar.official@gmail.com").strip()
     payload = {
         "sender": {"name": "Sabka Rozgar", "email": sender_email},
         "to": [{"email": to_email}],
@@ -47,7 +47,7 @@ def send_otp_email(to_email: str, otp: str):
         headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=2) as resp:
         if resp.status not in (200, 201, 202):
             raise RuntimeError(f"Brevo API error: {resp.status}")
     return True
@@ -83,14 +83,18 @@ def create_session_token(conn: sqlite3.Connection, user_id: int) -> str:
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     now = datetime.utcnow().isoformat()
     expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
-    conn.execute(
-        """
-        INSERT INTO email_action_tokens (user_id, token_hash, purpose, expires_at, is_used, created_at)
-        VALUES (?, ?, 'session', ?, 0, ?)
-        """,
-        (user_id, token_hash, expires, now),
-    )
-    conn.commit()
+    try:
+        conn.execute(
+            "INSERT INTO email_action_tokens (user_id, token_hash, purpose, expires_at, is_used, created_at) VALUES (?, ?, 'session', ?, 0, ?)",
+            (user_id, token_hash, expires, now),
+        )
+        conn.commit()
+    except Exception as _exc:
+        print(f"SESSION_TOKEN_WARN: {_exc}", flush=True)
+        try:
+            conn.rollback()
+        except Exception:
+            pass
     return raw_token
 
 
@@ -388,9 +392,10 @@ from app.services.ai_job_agent import run_ai_job_agent_sync
 
 
 async def _periodic_ai_agent_loop():
+    await asyncio.sleep(15)
     while True:
         try:
-            run_ai_job_agent_sync(DB_PATH)
+            await asyncio.to_thread(run_ai_job_agent_sync, DB_PATH)
         except Exception:
             pass
         await asyncio.sleep(6 * 3600)
@@ -398,10 +403,6 @@ async def _periodic_ai_agent_loop():
 
 @app.on_event("startup")
 async def _startup_ai_job_agent():
-    try:
-        run_ai_job_agent_sync(DB_PATH)
-    except Exception:
-        pass
     asyncio.create_task(_periodic_ai_agent_loop())
 
 
@@ -450,35 +451,48 @@ def register_user(payload: dict):
         expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
         now = datetime.utcnow().isoformat()
 
-        if existing:
-            user_id = existing["id"]
-            conn.execute(
-                """
-                UPDATE users
-                SET password_hash=?, phone_e164=?, role=?, preferred_lang=?,
-                    is_email_verified=0, otp_code=?, otp_expires_at=?
-                WHERE id=?
-                """,
-                (hash_pw(password), phone_e164, role, preferred_lang, otp, expires_at, user_id),
-            )
-        else:
-            cur = conn.execute(
-                """
-                INSERT INTO users (
-                    email, password_hash, phone_e164, role, preferred_lang,
-                    is_active, is_email_verified, failed_login_attempts, created_at,
-                    otp_code, otp_expires_at
-                ) VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?, ?, ?)
-                """,
-                (email, hash_pw(password), phone_e164, role, preferred_lang, now, otp, expires_at),
-            )
-            user_id = cur.lastrowid
+        import time as _reg_time
+        for _attempt in range(10):
+            try:
+                if existing:
+                    user_id = existing["id"]
+                    conn.execute(
+                        """
+                        UPDATE users
+                        SET password_hash=?, phone_e164=?, role=?, preferred_lang=?,
+                            is_email_verified=0, otp_code=?, otp_expires_at=?
+                        WHERE id=?
+                        """,
+                        (hash_pw(password), phone_e164, role, preferred_lang, otp, expires_at, user_id),
+                    )
+                else:
+                    cur = conn.execute(
+                        """
+                        INSERT INTO users (
+                            email, password_hash, phone_e164, role, preferred_lang,
+                            is_active, is_email_verified, failed_login_attempts, created_at,
+                            otp_code, otp_expires_at
+                        ) VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?, ?, ?)
+                        """,
+                        (email, hash_pw(password), phone_e164, role, preferred_lang, now, otp, expires_at),
+                    )
+                    user_id = cur.lastrowid
 
-        conn.execute(
-            "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
-            (user_id, user_id, now),
-        )
-        conn.commit()
+                conn.execute(
+                    "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
+                    (user_id, user_id, now),
+                )
+                conn.commit()
+                break
+            except sqlite3.OperationalError as _db_err:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+                if "locked" in str(_db_err).lower() and _attempt < 9:
+                    _reg_time.sleep(0.15 * (_attempt + 1))
+                    continue
+                raise
 
         email_sent = False
         try:
@@ -496,6 +510,10 @@ def register_user(payload: dict):
         if not email_sent:
             res["otp"] = otp
         return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Register error: {str(e)[:180]}")
     finally:
         conn.close()
 
@@ -513,6 +531,7 @@ def login_user(payload: dict):
 
     conn = get_conn()
     try:
+        _ensure_otp_cols(conn)
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or not verify_pw(password, user["password_hash"]):
             raise HTTPException(status_code=401, detail="गलत ईमेल या पासवर्ड।")
@@ -532,6 +551,10 @@ def login_user(payload: dict):
                 "is_active": "true",
             },
         }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Login error: {str(e)[:180]}")
     finally:
         conn.close()
 
@@ -586,6 +609,10 @@ def verify_email(payload: dict = None):
                 "is_active": "true",
             },
         }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Verify OTP error: {str(e)[:180]}")
     finally:
         conn.close()
 
