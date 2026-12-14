@@ -44,8 +44,9 @@ except ImportError:
 
 
 class PgCursorWrapper:
-    def __init__(self, cur):
+    def __init__(self, cur, raw_conn=None):
         self._cur = cur
+        self._raw_conn = raw_conn
 
     @staticmethod
     def _adapt_sql(sql: str) -> str:
@@ -71,6 +72,9 @@ class PgCursorWrapper:
             s = re.sub(r"(\bis_verified\s*=\s*)0\b", r"\1FALSE", s, flags=re.IGNORECASE)
             s = re.sub(r",\s*1(\s*,\s*['\"])", r", TRUE\1", s)
             s = re.sub(r",\s*0(\s*,\s*['\"])", r", FALSE\1", s)
+        if "is_flagged_spam" in s.lower():
+            s = re.sub(r"\bis_flagged_spam\s*=\s*0\b", "is_flagged_spam = FALSE", s, flags=re.IGNORECASE)
+            s = re.sub(r"\bis_flagged_spam\s*=\s*1\b", "is_flagged_spam = TRUE", s, flags=re.IGNORECASE)
         return s
 
     def execute(self, sql: str, params=()):
@@ -84,9 +88,14 @@ class PgCursorWrapper:
                 try:
                     self._cur.execute(f"CREATE SEQUENCE IF NOT EXISTS {tbl_name}_id_seq; ALTER TABLE {tbl_name} ALTER COLUMN id SET DEFAULT nextval('{tbl_name}_id_seq'); ALTER SEQUENCE {tbl_name}_id_seq OWNED BY {tbl_name}.id;")
                 except Exception:
-                    self._conn.rollback()
-            return
+                    if self._raw_conn is not None:
+                        try:
+                            self._raw_conn.rollback()
+                        except Exception:
+                            pass
+            return self
         self._cur.execute(adapted, clean_params or ())
+        return self
 
     def fetchone(self):
         return _wrap_row(self._cur.fetchone())
@@ -105,11 +114,11 @@ class PgConnWrapper:
 
     def execute(self, sql: str, params=()):
         cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        wrapper = PgCursorWrapper(cur)
+        wrapper = PgCursorWrapper(cur, self._conn)
         return wrapper.execute(sql, params)
 
     def cursor(self):
-        return PgCursorWrapper(self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor))
+        return PgCursorWrapper(self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor), self._conn)
 
     def commit(self):
         self._conn.commit()
