@@ -395,7 +395,10 @@ def seed_initial_data_if_empty():
         conn.close()
 
 
-seed_initial_data_if_empty()
+try:
+    seed_initial_data_if_empty()
+except Exception as _seed_err:
+    print("WARN seed_initial_data_if_empty skipped:", _seed_err)
 
 
 import asyncio
@@ -403,6 +406,8 @@ from app.services.ai_job_agent import run_ai_job_agent_sync
 
 
 async def _periodic_ai_agent_loop():
+    if os.getenv("ENABLE_STARTUP_AGENT", "0").strip().lower() not in ("1", "true", "yes"):
+        return
     await asyncio.sleep(15)
     while True:
         try:
