@@ -280,6 +280,11 @@ CREATE TABLE IF NOT EXISTS private_jobs (
 init_db()
 
 
+def _safe_count(conn, sql: str) -> int:
+    cur = conn.execute(sql)
+    row = cur.fetchone() if cur is not None else None
+    return int(row[0]) if (row is not None and row[0] is not None) else 0
+
 def seed_initial_data_if_empty():
     conn = get_conn()
     try:
@@ -325,7 +330,7 @@ def seed_initial_data_if_empty():
                 ],
             )
 
-        if conn.execute("SELECT COUNT(*) FROM exams_and_results").fetchone()[0] == 0:
+        if _safe_count(conn, "SELECT COUNT(*) FROM exams_and_results") == 0:
             conn.executemany(
                 """
                 INSERT INTO exams_and_results (
@@ -352,7 +357,7 @@ def seed_initial_data_if_empty():
                 ],
             )
 
-        if conn.execute("SELECT COUNT(*) FROM private_jobs").fetchone()[0] == 0:
+        if _safe_count(conn, "SELECT COUNT(*) FROM private_jobs") == 0:
             owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
             owner_id = owner["id"] if owner else 1
             comp = conn.execute("SELECT id FROM companies LIMIT 1").fetchone()
@@ -844,6 +849,8 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
                 int(payload.get("experience_min_years") or 0),
                 payload.get("skills_required"),
                 payload.get("direct_apply_url"),
+                payload.get("hr_phone"),
+                payload.get("hr_whatsapp"),
                 0 if is_spam else 1,
                 approval_st,
                 is_spam,
@@ -926,11 +933,11 @@ def get_admin_stats():
     conn = get_conn()
     try:
         return {
-            "total_users": conn.execute("SELECT COUNT(*) FROM users").fetchone()[0],
-            "govt_jobs": conn.execute("SELECT COUNT(*) FROM govt_jobs").fetchone()[0],
-            "private_jobs": conn.execute("SELECT COUNT(*) FROM private_jobs").fetchone()[0],
-            "exam_updates": conn.execute("SELECT COUNT(*) FROM exams_and_results").fetchone()[0],
-            "open_fraud_reports": conn.execute("SELECT COUNT(*) FROM fraud_reports WHERE moderation_status = 'open'").fetchone()[0],
+            "total_users": _safe_count(conn, "SELECT COUNT(*) FROM users"),
+            "govt_jobs": _safe_count(conn, "SELECT COUNT(*) FROM govt_jobs"),
+            "private_jobs": _safe_count(conn, "SELECT COUNT(*) FROM private_jobs"),
+            "exam_updates": _safe_count(conn, "SELECT COUNT(*) FROM exams_and_results"),
+            "open_fraud_reports": _safe_count(conn, "SELECT COUNT(*) FROM fraud_reports WHERE moderation_status = 'open'"),
         }
     finally:
         conn.close()
@@ -1028,7 +1035,7 @@ def get_candidate_profile(current_user: dict = Depends(get_current_user)):
 def save_candidate_profile(payload: dict, current_user: dict = Depends(get_current_user)):
     full_name = (payload.get("full_name") or "").strip()
     if not full_name:
-        raise HTTPException(status_code=400, detail="???? ??? ???? ???? ?????? ???")
+        raise HTTPException(status_code=400, detail="पूरा नाम दर्ज करना अनिवार्य है।")
 
     education_level = (payload.get("education_level") or "Graduate").strip()
     skills_json = (payload.get("skills_json") or "").strip()
@@ -1069,7 +1076,7 @@ def save_candidate_profile(payload: dict, current_user: dict = Depends(get_curre
             ),
         )
         conn.commit()
-        return {"status": "success", "message": "????????? ??????? ??? ???????? ??? ?? ?? ??!"}
+        return {"status": "success", "message": "कैंडिडेट प्रोफाइल डेटाबेस में सुरक्षित सहेज ली गई है!"}
     finally:
         conn.close()
 
