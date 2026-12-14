@@ -487,10 +487,10 @@ def register_user(payload: dict):
                         """
                         UPDATE users
                         SET password_hash=?, phone_e164=?, role=?, preferred_lang=?,
-                            is_email_verified=0, otp_code=?, otp_expires_at=?
+                            is_email_verified=?, otp_code=?, otp_expires_at=?
                         WHERE id=?
                         """,
-                        (hash_pw(password), phone_e164, role, preferred_lang, otp, expires_at, user_id),
+                        (hash_pw(password), phone_e164, role, preferred_lang, False, otp, expires_at, user_id),
                     )
                 else:
                     cur = conn.execute(
@@ -499,9 +499,9 @@ def register_user(payload: dict):
                             email, password_hash, phone_e164, role, preferred_lang,
                             is_active, is_email_verified, failed_login_attempts, created_at,
                             otp_code, otp_expires_at
-                        ) VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
                         """,
-                        (email, hash_pw(password), phone_e164, role, preferred_lang, now, otp, expires_at),
+                        (email, hash_pw(password), phone_e164, role, preferred_lang, True, False, now, otp, expires_at),
                     )
                     user_id = cur.lastrowid
 
