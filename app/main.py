@@ -85,7 +85,7 @@ def create_session_token(conn: sqlite3.Connection, user_id: int) -> str:
     expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
     try:
         conn.execute(
-            "INSERT INTO email_action_tokens (user_id, token_hash, purpose, expires_at, is_used, created_at) VALUES (?, ?, 'session', ?, 0, ?)",
+            "INSERT INTO email_action_tokens (user_id, token_hash, purpose, expires_at, is_used, created_at) VALUES (?, ?, 'session', ?, FALSE, ?)",
             (user_id, token_hash, expires, now),
         )
         conn.commit()
@@ -471,7 +471,7 @@ def register_user(payload: dict):
     try:
         _ensure_otp_cols(conn)
         existing = conn.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
-        if existing and existing["is_email_verified"] == 1:
+        if existing and bool(existing["is_email_verified"]):
             raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
 
         otp = f"{random.randint(100000, 999999)}"
@@ -629,7 +629,7 @@ def verify_email(payload: dict = None):
 
         uid = user["id"]
         conn.execute(
-            "UPDATE users SET is_email_verified=1, otp_code=NULL, otp_expires_at=NULL WHERE id=?",
+            "UPDATE users SET is_email_verified=TRUE, otp_code=NULL, otp_expires_at=NULL WHERE id=?",
             (uid,),
         )
         token = create_session_token(conn, uid)
