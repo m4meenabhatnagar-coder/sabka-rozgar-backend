@@ -465,14 +465,14 @@ def register_user(payload: dict):
     phone_e164 = payload.get("phone_number") or payload.get("phone_e164")
 
     if not email or "@" not in email or len(password) < 4:
-        raise HTTPException(status_code=400, detail="à¤¸à¤¹à¥€ à¤ˆà¤®à¥‡à¤² à¤”à¤° à¤•à¤® à¤¸à¥‡ à¤•à¤® 4 à¤…à¤•à¥à¤·à¤° à¤•à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
+        raise HTTPException(status_code=400, detail="सही ईमेल और कम से कम 4 अक्षर का पासवर्ड दर्ज करें।")
 
     conn = get_conn()
     try:
         _ensure_otp_cols(conn)
         existing = conn.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
         if existing and existing["is_email_verified"] == 1:
-            raise HTTPException(status_code=400, detail="à¤¯à¤¹ à¤ˆà¤®à¥‡à¤² à¤ªà¤¹à¤²à¥‡ à¤¸à¥‡ à¤ªà¤‚à¤œà¥€à¤•à¥ƒà¤¤ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤²à¥‰à¤—à¤¿à¤¨ à¤•à¤°à¥‡à¤‚à¥¤")
+            raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
 
         otp = f"{random.randint(100000, 999999)}"
         expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
@@ -554,14 +554,14 @@ def login_user(payload: dict):
     password = payload.get("password") or ""
 
     if not email or not password:
-        raise HTTPException(status_code=400, detail="à¤ˆà¤®à¥‡à¤² à¤”à¤° à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤¦à¥‹à¤¨à¥‹à¤‚ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
+        raise HTTPException(status_code=400, detail="ईमेल और पासवर्ड दोनों दर्ज करें।")
 
     conn = get_conn()
     try:
         _ensure_otp_cols(conn)
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or not verify_pw(password, user["password_hash"]):
-            raise HTTPException(status_code=401, detail="à¤—à¤²à¤¤ à¤ˆà¤®à¥‡à¤² à¤¯à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡à¥¤")
+            raise HTTPException(status_code=401, detail="गलत ईमेल या पासवर्ड।")
 
         token = create_session_token(conn, user["id"])
         return {
@@ -594,7 +594,7 @@ def verify_email(payload: dict = None):
     code_in = str(payload.get("otp") or payload.get("token") or payload.get("code") or "").strip()
 
     if len(code_in) != 6 or not code_in.isdigit():
-        raise HTTPException(status_code=400, detail="à¤•à¥ƒà¤ªà¤¯à¤¾ 6-à¤…à¤‚à¤•à¥‹à¤‚ à¤•à¤¾ à¤¸à¤¹à¥€ OTP à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
+        raise HTTPException(status_code=400, detail="कृपया 6-अंकों का सही OTP दर्ज करें।")
 
     conn = get_conn()
     try:
@@ -605,15 +605,15 @@ def verify_email(payload: dict = None):
             user = conn.execute("SELECT * FROM users WHERE otp_code = ? ORDER BY id DESC LIMIT 1", (code_in,)).fetchone()
 
         if not user:
-            raise HTTPException(status_code=400, detail="à¤—à¤²à¤¤ à¤¯à¤¾ à¤…à¤®à¤¾à¤¨à¥à¤¯ OTPà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤œà¤¾à¤‚à¤šà¥‡à¤‚à¥¤")
+            raise HTTPException(status_code=400, detail="गलत या अमान्य OTP। कृपया दोबारा जांचें।")
 
         db_otp = (user["otp_code"] or "").strip()
         exp_str = user["otp_expires_at"]
         if not db_otp or db_otp != code_in:
-            raise HTTPException(status_code=400, detail="à¤—à¤²à¤¤ OTP à¤¦à¤°à¥à¤œ à¤•à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤")
+            raise HTTPException(status_code=400, detail="गलत OTP दर्ज किया गया है।")
 
         if exp_str and datetime.utcnow() > datetime.fromisoformat(exp_str):
-            raise HTTPException(status_code=400, detail="OTP à¤•à¥€ à¤¸à¤®à¤¯-à¤¸à¥€à¤®à¤¾ à¤¸à¤®à¤¾à¤ªà¥à¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¤° à¤•à¤°à¥‡à¤‚à¥¤")
+            raise HTTPException(status_code=400, detail="OTP की समय-सीमा समाप्त हो गई है। कृपया दोबारा रजिस्टर करें।")
 
         uid = user["id"]
         conn.execute(
