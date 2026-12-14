@@ -500,15 +500,27 @@ def register_user(payload: dict):
                             is_active, is_email_verified, failed_login_attempts, created_at,
                             otp_code, otp_expires_at
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+                        RETURNING id
                         """,
                         (email, hash_pw(password), phone_e164, role, preferred_lang, True, False, now, otp, expires_at),
                     )
-                    user_id = cur.lastrowid
+                    row_id = cur.fetchone() if hasattr(cur, "fetchone") else None
+                    if isinstance(row_id, dict):
+                        user_id = row_id.get("id")
+                    elif row_id is not None:
+                        user_id = row_id[0]
+                    else:
+                        user_id = getattr(cur, "lastrowid", None)
+                    if not user_id:
+                        u_row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+                        if u_row:
+                            user_id = u_row["id"] if isinstance(u_row, dict) else u_row[0]
 
-                conn.execute(
-                    "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
-                    (user_id, user_id, now),
-                )
+                if user_id:
+                    conn.execute(
+                        "INSERT INTO audit_logs (actor_user_id, action, target_entity, target_id, created_at) VALUES (?, 'REGISTER', 'users', ?, ?)",
+                        (user_id, user_id, now),
+                    )
                 conn.commit()
                 break
             except sqlite3.OperationalError as _db_err:
