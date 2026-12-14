@@ -76,11 +76,6 @@ class PgCursorWrapper:
     def execute(self, sql: str, params=()):
         adapted = self._adapt_sql(sql)
         clean_params = params
-        if params and ("is_verified" in adapted.lower() or "boolean" in adapted.lower()):
-            clean_params = tuple(
-                bool(v) if isinstance(v, int) and v in (0, 1) else v
-                for v in params
-            )
         if "create table" in adapted.lower():
             m = re.search(r"create\s+table\s+(?:if\s+not\s+exists\s+)?([a-zA-Z0-9_]+)", adapted, flags=re.IGNORECASE)
             self._cur.execute(adapted, clean_params or ())
