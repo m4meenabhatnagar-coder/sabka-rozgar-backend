@@ -285,6 +285,10 @@ def _safe_count(conn, sql: str) -> int:
     row = cur.fetchone() if cur is not None else None
     return int(row[0]) if (row is not None and row[0] is not None) else 0
 
+def _safe_fetchone(conn, sql: str, params=()):
+    cur = conn.execute(sql, params) if params else conn.execute(sql)
+    return cur.fetchone() if cur is not None else None
+
 def seed_initial_data_if_empty():
     conn = get_conn()
     try:
@@ -358,9 +362,9 @@ def seed_initial_data_if_empty():
             )
 
         if _safe_count(conn, "SELECT COUNT(*) FROM private_jobs") == 0:
-            owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
+            owner = _safe_fetchone(conn, "SELECT id FROM users ORDER BY id ASC LIMIT 1")
             owner_id = owner["id"] if owner else 1
-            comp = conn.execute("SELECT id FROM companies LIMIT 1").fetchone()
+            comp = _safe_fetchone(conn, "SELECT id FROM companies LIMIT 1")
             if not comp:
                 cur = conn.execute(
                     """
