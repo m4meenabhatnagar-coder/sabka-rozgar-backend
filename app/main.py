@@ -1,4 +1,4 @@
-import os
+﻿import os
 import hashlib
 import secrets
 import sqlite3
@@ -284,7 +284,9 @@ def seed_initial_data_if_empty():
     conn = get_conn()
     try:
         now = datetime.utcnow().isoformat()
-        if conn.execute("SELECT COUNT(*) FROM govt_jobs").fetchone()[0] == 0:
+        _cnt_cur = conn.execute("SELECT COUNT(*) FROM govt_jobs")
+        _cnt_row = _cnt_cur.fetchone() if _cnt_cur is not None else None
+        if (_cnt_row[0] if _cnt_row is not None else 0) == 0:
             conn.executemany(
                 """
                 INSERT INTO govt_jobs (
@@ -438,14 +440,14 @@ def register_user(payload: dict):
     phone_e164 = payload.get("phone_number") or payload.get("phone_e164")
 
     if not email or "@" not in email or len(password) < 4:
-        raise HTTPException(status_code=400, detail="सही ईमेल और कम से कम 4 अक्षर का पासवर्ड दर्ज करें।")
+        raise HTTPException(status_code=400, detail="à¤¸à¤¹à¥€ à¤ˆà¤®à¥‡à¤² à¤”à¤° à¤•à¤® à¤¸à¥‡ à¤•à¤® 4 à¤…à¤•à¥à¤·à¤° à¤•à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
 
     conn = get_conn()
     try:
         _ensure_otp_cols(conn)
         existing = conn.execute("SELECT id, is_email_verified FROM users WHERE email = ?", (email,)).fetchone()
         if existing and existing["is_email_verified"] == 1:
-            raise HTTPException(status_code=400, detail="यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।")
+            raise HTTPException(status_code=400, detail="à¤¯à¤¹ à¤ˆà¤®à¥‡à¤² à¤ªà¤¹à¤²à¥‡ à¤¸à¥‡ à¤ªà¤‚à¤œà¥€à¤•à¥ƒà¤¤ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤²à¥‰à¤—à¤¿à¤¨ à¤•à¤°à¥‡à¤‚à¥¤")
 
         otp = f"{random.randint(100000, 999999)}"
         expires_at = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
@@ -503,7 +505,7 @@ def register_user(payload: dict):
 
         res = {
             "status": "otp_sent",
-            "message": "आपके ईमेल पर 6-अंकों का सत्यापन OTP भेज दिया गया है।" if email_sent else "6-अंकों का OTP तैयार है। कृपया दर्ज करें।",
+            "message": "à¤†à¤ªà¤•à¥‡ à¤ˆà¤®à¥‡à¤² à¤ªà¤° 6-à¤…à¤‚à¤•à¥‹à¤‚ à¤•à¤¾ à¤¸à¤¤à¥à¤¯à¤¾à¤ªà¤¨ OTP à¤­à¥‡à¤œ à¤¦à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤" if email_sent else "6-à¤…à¤‚à¤•à¥‹à¤‚ à¤•à¤¾ OTP à¤¤à¥ˆà¤¯à¤¾à¤° à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤",
             "email": email,
             "user_id": str(user_id),
         }
@@ -527,14 +529,14 @@ def login_user(payload: dict):
     password = payload.get("password") or ""
 
     if not email or not password:
-        raise HTTPException(status_code=400, detail="ईमेल और पासवर्ड दोनों दर्ज करें।")
+        raise HTTPException(status_code=400, detail="à¤ˆà¤®à¥‡à¤² à¤”à¤° à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡ à¤¦à¥‹à¤¨à¥‹à¤‚ à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
 
     conn = get_conn()
     try:
         _ensure_otp_cols(conn)
         user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not user or not verify_pw(password, user["password_hash"]):
-            raise HTTPException(status_code=401, detail="गलत ईमेल या पासवर्ड।")
+            raise HTTPException(status_code=401, detail="à¤—à¤²à¤¤ à¤ˆà¤®à¥‡à¤² à¤¯à¤¾ à¤ªà¤¾à¤¸à¤µà¤°à¥à¤¡à¥¤")
 
         token = create_session_token(conn, user["id"])
         return {
@@ -567,7 +569,7 @@ def verify_email(payload: dict = None):
     code_in = str(payload.get("otp") or payload.get("token") or payload.get("code") or "").strip()
 
     if len(code_in) != 6 or not code_in.isdigit():
-        raise HTTPException(status_code=400, detail="कृपया 6-अंकों का सही OTP दर्ज करें।")
+        raise HTTPException(status_code=400, detail="à¤•à¥ƒà¤ªà¤¯à¤¾ 6-à¤…à¤‚à¤•à¥‹à¤‚ à¤•à¤¾ à¤¸à¤¹à¥€ OTP à¤¦à¤°à¥à¤œ à¤•à¤°à¥‡à¤‚à¥¤")
 
     conn = get_conn()
     try:
@@ -578,15 +580,15 @@ def verify_email(payload: dict = None):
             user = conn.execute("SELECT * FROM users WHERE otp_code = ? ORDER BY id DESC LIMIT 1", (code_in,)).fetchone()
 
         if not user:
-            raise HTTPException(status_code=400, detail="गलत या अमान्य OTP। कृपया दोबारा जांचें।")
+            raise HTTPException(status_code=400, detail="à¤—à¤²à¤¤ à¤¯à¤¾ à¤…à¤®à¤¾à¤¨à¥à¤¯ OTPà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤œà¤¾à¤‚à¤šà¥‡à¤‚à¥¤")
 
         db_otp = (user["otp_code"] or "").strip()
         exp_str = user["otp_expires_at"]
         if not db_otp or db_otp != code_in:
-            raise HTTPException(status_code=400, detail="गलत OTP दर्ज किया गया है।")
+            raise HTTPException(status_code=400, detail="à¤—à¤²à¤¤ OTP à¤¦à¤°à¥à¤œ à¤•à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤")
 
         if exp_str and datetime.utcnow() > datetime.fromisoformat(exp_str):
-            raise HTTPException(status_code=400, detail="OTP की समय-सीमा समाप्त हो गई है। कृपया दोबारा रजिस्टर करें।")
+            raise HTTPException(status_code=400, detail="OTP à¤•à¥€ à¤¸à¤®à¤¯-à¤¸à¥€à¤®à¤¾ à¤¸à¤®à¤¾à¤ªà¥à¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤°à¤œà¤¿à¤¸à¥à¤Ÿà¤° à¤•à¤°à¥‡à¤‚à¥¤")
 
         uid = user["id"]
         conn.execute(
@@ -698,7 +700,7 @@ def get_private_jobs(location: str = ""):
         result = []
         for r in rows:
             d = dict(r)
-            d["department"] = f"{d.get('company_name') or 'Verified Company'} • {d['location']}"
+            d["department"] = f"{d.get('company_name') or 'Verified Company'} â€¢ {d['location']}"
             result.append(d)
         return {"items": result, "total": len(result)}
     finally:
@@ -745,7 +747,7 @@ def track_job(payload: dict, current_user: dict = Depends(get_current_user)):
             (current_user["id"], job_category, job_id, status_val, now),
         )
         conn.commit()
-        return {"status": "success", "message": "आवेदन डेटाबेस में सुरक्षित ट्रैक हो गया है।"}
+        return {"status": "success", "message": "à¤†à¤µà¥‡à¤¦à¤¨ à¤¡à¥‡à¤Ÿà¤¾à¤¬à¥‡à¤¸ à¤®à¥‡à¤‚ à¤¸à¥à¤°à¤•à¥à¤·à¤¿à¤¤ à¤Ÿà¥à¤°à¥ˆà¤• à¤¹à¥‹ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤"}
     finally:
         conn.close()
 
@@ -767,7 +769,7 @@ def report_fraud(payload: dict, current_user: dict = Depends(get_current_user)):
             (current_user["id"], job_category, job_id, reason, now),
         )
         conn.commit()
-        return {"status": "success", "message": "आपकी शिकायत डेटाबेस में दर्ज कर ली गई है।"}
+        return {"status": "success", "message": "à¤†à¤ªà¤•à¥€ à¤¶à¤¿à¤•à¤¾à¤¯à¤¤ à¤¡à¥‡à¤Ÿà¤¾à¤¬à¥‡à¤¸ à¤®à¥‡à¤‚ à¤¦à¤°à¥à¤œ à¤•à¤° à¤²à¥€ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
     finally:
         conn.close()
 
@@ -792,7 +794,7 @@ def register_company(payload: dict, current_user: dict = Depends(get_current_use
             (current_user["id"], company_name, official_domain, now),
         )
         conn.commit()
-        return {"status": "success", "company_id": cur.lastrowid, "message": "कंपनी पंजीकृत हो गई है।"}
+        return {"status": "success", "company_id": cur.lastrowid, "message": "à¤•à¤‚à¤ªà¤¨à¥€ à¤ªà¤‚à¤œà¥€à¤•à¥ƒà¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
     finally:
         conn.close()
 
@@ -849,7 +851,7 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
             ),
         )
         conn.commit()
-        msg = "संदिग्ध शुल्क/शब्द मिलने के कारण नौकरी एडमिन समीक्षा (Pending) में भेजी गई है।" if is_spam else "प्राइवेट नौकरी AI वेरिफ़िकेशन के बाद लाइव पोस्ट हो गई है।"
+        msg = "à¤¸à¤‚à¤¦à¤¿à¤—à¥à¤§ à¤¶à¥à¤²à¥à¤•/à¤¶à¤¬à¥à¤¦ à¤®à¤¿à¤²à¤¨à¥‡ à¤•à¥‡ à¤•à¤¾à¤°à¤£ à¤¨à¥Œà¤•à¤°à¥€ à¤à¤¡à¤®à¤¿à¤¨ à¤¸à¤®à¥€à¤•à¥à¤·à¤¾ (Pending) à¤®à¥‡à¤‚ à¤­à¥‡à¤œà¥€ à¤—à¤ˆ à¤¹à¥ˆà¥¤" if is_spam else "à¤ªà¥à¤°à¤¾à¤‡à¤µà¥‡à¤Ÿ à¤¨à¥Œà¤•à¤°à¥€ AI à¤µà¥‡à¤°à¤¿à¤«à¤¼à¤¿à¤•à¥‡à¤¶à¤¨ à¤•à¥‡ à¤¬à¤¾à¤¦ à¤²à¤¾à¤‡à¤µ à¤ªà¥‹à¤¸à¥à¤Ÿ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"
         return {
             "status": "success",
             "job_id": cur.lastrowid,
@@ -888,7 +890,7 @@ def publish_govt_job(payload: dict):
             ),
         )
         conn.commit()
-        return {"status": "success", "job_id": cur.lastrowid, "message": "सरकारी नौकरी लाइव प्रकाशित हो गई है।"}
+        return {"status": "success", "job_id": cur.lastrowid, "message": "à¤¸à¤°à¤•à¤¾à¤°à¥€ à¤¨à¥Œà¤•à¤°à¥€ à¤²à¤¾à¤‡à¤µ à¤ªà¥à¤°à¤•à¤¾à¤¶à¤¿à¤¤ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"}
     finally:
         conn.close()
 
@@ -914,7 +916,7 @@ def publish_exam_update(payload: dict):
             ),
         )
         conn.commit()
-        return {"status": "success", "update_id": cur.lastrowid, "message": "परीक्षा अपडेट लाइव प्रकाशित हो गया है।"}
+        return {"status": "success", "update_id": cur.lastrowid, "message": "à¤ªà¤°à¥€à¤•à¥à¤·à¤¾ à¤…à¤ªà¤¡à¥‡à¤Ÿ à¤²à¤¾à¤‡à¤µ à¤ªà¥à¤°à¤•à¤¾à¤¶à¤¿à¤¤ à¤¹à¥‹ à¤—à¤¯à¤¾ à¤¹à¥ˆà¥¤"}
     finally:
         conn.close()
 
