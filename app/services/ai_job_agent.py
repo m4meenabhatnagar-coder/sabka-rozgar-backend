@@ -230,6 +230,116 @@ def fetch_live_rss_items(max_pages: int = 6) -> List[Dict]:
     return fetched
 
 
+GREENHOUSE_BOARDS = [
+    ("razorpay", "Razorpay", "razorpay.com"),
+    ("swiggy", "Swiggy", "swiggy.com"),
+    ("phonepe", "PhonePe", "phonepe.com"),
+    ("groww", "Groww", "groww.in"),
+    ("cred", "CRED", "cred.club"),
+    ("browserstack", "BrowserStack", "browserstack.com"),
+    ("postman", "Postman", "postman.com"),
+    ("unacademy", "Unacademy", "unacademy.com"),
+    ("meesho", "Meesho", "meesho.com"),
+    ("zepto", "Zepto", "zeptonow.com"),
+]
+
+LEVER_BOARDS = [
+    ("kurly", "Kurly", "kurly.com"),
+    ("sharechat", "ShareChat", "sharechat.com"),
+    ("urbancompany", "Urban Company", "urbancompany.com"),
+    ("delhivery", "Delhivery", "delhivery.com"),
+    ("cars24", "CARS24", "cars24.com"),
+    ("lenskart", "Lenskart", "lenskart.com"),
+    ("spinny", "Spinny", "spinny.com"),
+    ("infra-market", "Infra.Market", "infra.market"),
+]
+
+INDIA_LOC_KEYWORDS = (
+    "india", "bengaluru", "bangalore", "mumbai", "delhi", "ncr", "gurgaon", "gurugram",
+    "noida", "hyderabad", "pune", "chennai", "kolkata", "jaipur", "ahmedabad", "remote"
+)
+
+
+def _is_india_or_remote_loc(loc_text: str) -> bool:
+    low = (loc_text or "").lower()
+    if any(k in low for k in INDIA_LOC_KEYWORDS):
+        return True
+    return False
+
+
+def _fetch_greenhouse_and_lever_jobs() -> List[Dict]:
+    items_out: List[Dict] = []
+
+    for board_token, fallback_company, domain_host in GREENHOUSE_BOARDS:
+        url = f"https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
+        data = _http_get_json_with_retry(url)
+        jobs = (data or {}).get("jobs") or []
+        for j in jobs[:25]:
+            title = (j.get("title") or "").strip()
+            apply_url = (j.get("absolute_url") or "").strip()
+            loc_name = ((j.get("location") or {}).get("name") or "India").strip()
+            if not title or not apply_url:
+                continue
+            if not _is_india_or_remote_loc(loc_name):
+                continue
+            is_rem = "remote" in loc_name.lower()
+            items_out.append({
+                "company_name": fallback_company[:120],
+                "official_domain": domain_host,
+                "title": title[:180],
+                "domain": "IT & Software",
+                "work_mode": "remote" if is_rem else "onsite",
+                "employment_type": "full-time",
+                "location": loc_name[:100],
+                "qualification": "Graduate / Skilled",
+                "salary_min": 40000,
+                "salary_max": 90000,
+                "experience_min_years": 1,
+                "skills_required": "Direct Career Apply, Problem Solving, Communication",
+                "direct_apply_url": apply_url,
+                "hr_phone": "",
+                "hr_whatsapp": "",
+                "is_clean": True,
+            })
+
+    for slug, fallback_company, domain_host in LEVER_BOARDS:
+        url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
+        postings = _http_get_json_with_retry(url)
+        if not isinstance(postings, list):
+            continue
+        for p in postings[:25]:
+            title = (p.get("text") or "").strip()
+            apply_url = (p.get("hostedUrl") or p.get("applyUrl") or "").strip()
+            cats = p.get("categories") or {}
+            loc_name = (cats.get("location") or "India").strip()
+            team_name = (cats.get("team") or "Corporate / Operations").strip()
+            if not title or not apply_url:
+                continue
+            if not _is_india_or_remote_loc(loc_name):
+                continue
+            is_rem = "remote" in loc_name.lower()
+            items_out.append({
+                "company_name": fallback_company[:120],
+                "official_domain": domain_host,
+                "title": title[:180],
+                "domain": team_name[:80],
+                "work_mode": "remote" if is_rem else "onsite",
+                "employment_type": "full-time",
+                "location": loc_name[:100],
+                "qualification": "Graduate / Skilled",
+                "salary_min": 35000,
+                "salary_max": 85000,
+                "experience_min_years": 1,
+                "skills_required": "Direct Career Apply, Execution, Teamwork",
+                "direct_apply_url": apply_url,
+                "hr_phone": "",
+                "hr_whatsapp": "",
+                "is_clean": True,
+            })
+
+    return items_out
+
+
 def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
     fetched: List[Dict] = []
 
@@ -257,86 +367,8 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
                     "is_clean": True,
                 })
 
-    for page in range(1, max_pages + 1):
-        arb_data = _http_get_json_with_retry(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
-        jobs_list = (arb_data or {}).get("data") or []
-        if not jobs_list:
-            break
-        for item in jobs_list[:40]:
-            title = (item.get("title") or "").strip()
-            comp = (item.get("company_name") or "").strip()
-            url = (item.get("url") or "").strip()
-            if not title or not comp or not url:
-                continue
-            loc = (item.get("location") or "Remote / Global")[:100]
-            fetched.append({
-                "company_name": comp[:120],
-                "official_domain": "arbeitnow.com",
-                "title": title[:180],
-                "domain": "IT & Software" if item.get("remote") else "Corporate / Operations",
-                "work_mode": "remote" if item.get("remote") else "onsite",
-                "employment_type": "full-time",
-                "location": loc,
-                "qualification": "Graduate / Skilled",
-                "salary_min": 30000,
-                "salary_max": 65000,
-                "experience_min_years": 0,
-                "skills_required": ", ".join((item.get("tags") or ["General", "Communication"])[:4]),
-                "direct_apply_url": url,
-                "hr_phone": "",
-                "hr_whatsapp": "",
-                "is_clean": True,
-            })
-        time.sleep(2)
-
-    app_id = (os.getenv("ADZUNA_APP_ID") or "").strip()
-    app_key = (os.getenv("ADZUNA_APP_KEY") or "").strip()
-    if app_id and app_key:
-        for page in range(1, max_pages + 1):
-            q = urllib.parse.urlencode({"app_id": app_id, "app_key": app_key, "results_per_page": 50})
-            adz_data = _http_get_json_with_retry(f"https://api.adzuna.com/v1/api/jobs/in/search/{page}?{q}")
-            results = (adz_data or {}).get("results") or []
-            if not results:
-                break
-            for item in results:
-                title = (item.get("title") or "").strip()
-                comp = ((item.get("company") or {}).get("display_name") or "").strip()
-                url = (item.get("redirect_url") or "").strip()
-                if not title or not comp or not url:
-                    continue
-                loc = ((item.get("location") or {}).get("display_name") or "India")[:100]
-                fetched.append({
-                    "company_name": comp[:120],
-                    "official_domain": "adzuna.in",
-                    "title": title[:180],
-                    "domain": "Corporate / Operations",
-                    "work_mode": "onsite",
-                    "employment_type": "full-time",
-                    "location": loc,
-                    "qualification": "Graduate / Skilled",
-                    "salary_min": int(item.get("salary_min") or 22000),
-                    "salary_max": int(item.get("salary_max") or 45000),
-                    "experience_min_years": 0,
-                    "skills_required": "Domain Skills, Communication",
-                    "direct_apply_url": url,
-                    "hr_phone": "",
-                    "hr_whatsapp": "",
-                    "is_clean": True,
-                })
-            time.sleep(2)
-
+    fetched.extend(_fetch_greenhouse_and_lever_jobs())
     return fetched
-
-
-def _needs_ollama_cleaning(job: Dict) -> bool:
-    if job.get("is_clean"):
-        return False
-    raw = (job.get("post_name") or job.get("title") or "").strip()
-    if not raw:
-        return False
-    has_weird_chars = bool(re.search(r"[\|\[\]\{\}<>\\~`]{2,}|\s{3,}", raw))
-    missing_qual = not (job.get("qualification") or "").strip() or job.get("qualification") == "As per Official Notification"
-    return has_weird_chars or (missing_qual and len(raw) > 75)
 
 
 def clean_job_with_ollama(job: Dict, model: Optional[str] = None) -> Dict:
