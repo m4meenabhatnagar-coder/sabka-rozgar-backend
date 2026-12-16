@@ -164,7 +164,7 @@ def append_sent_cache(keys: List[str], cache_path: str = "sent_urls.txt") -> Non
             f.write(f"{k}\n")
 
 
-def _http_get_json_with_retry(url: str, timeout: int = 8, retries: int = 2) -> Optional[dict]:
+def _http_get_json_with_retry(url: str, timeout: int = 4, retries: int = 1) -> Optional[dict]:
     for attempt in range(retries + 1):
         try:
             req = urllib.request.Request(
@@ -175,7 +175,7 @@ def _http_get_json_with_retry(url: str, timeout: int = 8, retries: int = 2) -> O
                 return json.loads(resp.read().decode("utf-8", errors="ignore"))
         except Exception:
             if attempt < retries:
-                time.sleep(2)
+                time.sleep(1)
     return None
 
 
