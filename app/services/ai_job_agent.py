@@ -615,7 +615,15 @@ def run_ai_job_agent_sync(
                     "INSERT INTO companies (owner_user_id, company_name, official_domain, is_verified, verification_status, created_at) VALUES (?, ?, ?, 1, 'verified', ?)",
                     (owner_id, cname, cleaned_pj.get("official_domain") or "", now),
                 )
-                comp_id = cur_c.lastrowid
+                comp_id = getattr(cur_c, "lastrowid", None)
+                if not comp_id:
+                    row_c = conn.execute(
+                        "SELECT id FROM companies WHERE company_name = ? ORDER BY id DESC LIMIT 1",
+                        (cname,),
+                    ).fetchone()
+                    comp_id = _val(row_c, "id", _val(row_c, 0))
+                if not comp_id:
+                    continue
                 company_cache[cname] = comp_id
 
             db_key = (cleaned_pj["title"], comp_id)
