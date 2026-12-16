@@ -368,10 +368,79 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
                 })
 
     fetched.extend(_fetch_greenhouse_and_lever_jobs())
+
+    adz_id = (os.getenv("ADZUNA_APP_ID") or "").strip()
+    adz_key = (os.getenv("ADZUNA_APP_KEY") or "").strip()
+    if adz_id and adz_key:
+        fee_block = ("registration fee", "joining fee", "security deposit", "pay to apply", "जॉइनिंग फीस", "रजिस्ट्रेशन फीस")
+        queries = [
+            ("Noida", "sales executive"),
+            ("Greater Noida", "back office"),
+            ("Delhi NCR", "software developer"),
+            ("India", "customer support"),
+            ("India", "accountant"),
+        ]
+        for idx_q, (where_q, what_q) in enumerate(queries, 1):
+            try:
+                q_url = (
+                    f"https://api.adzuna.com/v1/api/jobs/in/search/1"
+                    f"?app_id={urllib.parse.quote(adz_id)}&app_key={urllib.parse.quote(adz_key)}"
+                    f"&results_per_page=15&what={urllib.parse.quote(what_q)}&where={urllib.parse.quote(where_q)}"
+                    f"&content-type=application/json"
+                )
+                adz_data = _http_get_json_with_retry(q_url)
+                results = (adz_data or {}).get("results") or []
+                for item in results:
+                    title_txt = (item.get("title") or "").strip()
+                    desc_txt = (item.get("description") or "").strip()
+                    comp_txt = ((item.get("company") or {}).get("display_name") or "Verified Indian Employer").strip()
+                    loc_txt = ((item.get("location") or {}).get("display_name") or where_q).strip()
+                    redirect_url = (item.get("redirect_url") or "").strip()
+                    if not title_txt or not redirect_url:
+                        continue
+                    blob = f"{title_txt} {desc_txt} {comp_txt}".lower()
+                    if any(bad in blob for bad in fee_block):
+                        continue
+                    sal_min = int(item.get("salary_min") or 18000)
+                    sal_max = int(item.get("salary_max") or max(sal_min + 8000, 32000))
+                    if sal_min > 200000:
+                        sal_min = max(15000, sal_min // 12)
+                    if sal_max > 350000:
+                        sal_max = max(sal_min + 8000, sal_max // 12)
+                    dom_map = {
+                        "sales executive": "Sales",
+                        "back office": "Back Office",
+                        "software developer": "IT & Software",
+                        "customer support": "Customer Support",
+                        "accountant": "Accounts",
+                    }
+                    fetched.append({
+                        "company_name": comp_txt[:120],
+                        "official_domain": "adzuna.in",
+                        "title": title_txt[:180],
+                        "domain": dom_map.get(what_q, "Private Sector"),
+                        "work_mode": "onsite",
+                        "employment_type": "full-time",
+                        "location": loc_txt[:120],
+                        "qualification": "12th Pass / Graduate",
+                        "salary_min": sal_min,
+                        "salary_max": sal_max,
+                        "experience_min_years": 0,
+                        "skills_required": f"{dom_map.get(what_q, 'General')}, Communication",
+                        "direct_apply_url": redirect_url,
+                        "hr_phone": "",
+                        "hr_whatsapp": "",
+                        "is_clean": True,
+                    })
+            except Exception:
+                continue
+
     return fetched
 
 
 def clean_job_with_ollama(job: Dict, model: Optional[str] = None) -> Dict:
+    if not (os.getenv("OLLAMA_URL") or "").strip():
+        return job
     if not _needs_ollama_cleaning(job):
         return job
     chosen_model = (model or os.getenv("OLLAMA_MODEL") or "qwen2.5:3b").strip()

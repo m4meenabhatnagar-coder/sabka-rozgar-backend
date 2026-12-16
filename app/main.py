@@ -422,12 +422,32 @@ async def _startup_ai_job_agent():
     asyncio.create_task(_periodic_ai_agent_loop())
 
 
+AGENT_LAST_STATUS = {"state": "idle", "last_result": None, "last_error": None}
+
+
+def _run_agent_tracked():
+    AGENT_LAST_STATUS["state"] = "running"
+    AGENT_LAST_STATUS["last_error"] = None
+    try:
+        res = run_ai_job_agent_sync(DB_PATH)
+        AGENT_LAST_STATUS["last_result"] = res
+        AGENT_LAST_STATUS["state"] = "completed"
+    except Exception as exc:
+        AGENT_LAST_STATUS["last_error"] = str(exc)
+        AGENT_LAST_STATUS["state"] = "error"
+
+
+@app.get("/api/v1/agent/status")
+def get_ai_job_agent_status():
+    return AGENT_LAST_STATUS
+
+
 @app.post("/api/v1/agent/run-sync")
 @app.get("/api/v1/agent/run-sync")
 async def trigger_ai_job_agent_sync():
     try:
-        asyncio.create_task(asyncio.to_thread(run_ai_job_agent_sync, DB_PATH))
-        return {"status": "accepted", "message": "AI job sync started in background", "db_path": DB_PATH}
+        asyncio.create_task(asyncio.to_thread(_run_agent_tracked))
+        return {"status": "accepted", "message": "AI job sync started in background", "agent_status": AGENT_LAST_STATUS}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Agent sync trigger failed: {exc}")
 
