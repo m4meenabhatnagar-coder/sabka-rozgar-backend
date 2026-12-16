@@ -424,9 +424,12 @@ async def _startup_ai_job_agent():
 
 @app.post("/api/v1/agent/run-sync")
 @app.get("/api/v1/agent/run-sync")
-def trigger_ai_job_agent_sync():
-    asyncio.create_task(asyncio.to_thread(run_ai_job_agent_sync, DB_PATH))
-    return {"status": "accepted", "message": "AI job sync started in background", "db_path": DB_PATH}
+async def trigger_ai_job_agent_sync():
+    try:
+        asyncio.create_task(asyncio.to_thread(run_ai_job_agent_sync, DB_PATH))
+        return {"status": "accepted", "message": "AI job sync started in background", "db_path": DB_PATH}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Agent sync trigger failed: {exc}")
 
 
 @app.get("/")

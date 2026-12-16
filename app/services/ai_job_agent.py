@@ -434,6 +434,17 @@ def _post_json_to_render(endpoint_path: str, payload: Dict, token: str = "") -> 
         return False
 
 
+def _val(row, key_or_idx, default=None):
+    if row is None:
+        return default
+    if isinstance(row, dict):
+        return row.get(key_or_idx, default)
+    try:
+        return row[key_or_idx]
+    except Exception:
+        return default
+
+
 def run_ai_job_agent_sync(
     db_path: str = "sabka_rozgar_local.db",
     max_pages: int = 6,
@@ -441,7 +452,10 @@ def run_ai_job_agent_sync(
     push_to_render: bool = False,
 ) -> Dict:
     conn = get_db_connection(db_path)
-    conn.row_factory = sqlite3.Row
+    try:
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        pass
     sent_cache = load_sent_cache(cache_path)
     newly_cached: List[str] = []
     render_token = (os.getenv("RENDER_ADMIN_TOKEN") or os.getenv("RENDER_API_TOKEN") or "").strip()
@@ -478,7 +492,7 @@ def run_ai_job_agent_sync(
                         job["official_apply_url"],
                         job["official_notification_url"],
                         now,
-                        existing["id"],
+                        _val(existing, "id", _val(existing, 0)),
                     ),
                 )
                 updated += 1
@@ -514,9 +528,9 @@ def run_ai_job_agent_sync(
             newly_cached.append(url_key)
 
         owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
-        owner_id = owner["id"] if owner else 1
-        company_cache = {row["company_name"]: row["id"] for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
-        existing_priv = {(row["title"], row["company_id"]) for row in conn.execute("SELECT title, company_id FROM private_jobs").fetchall()}
+        owner_id = _val(owner, "id", _val(owner, 0)) if owner else 1
+        company_cache = {_val(row, "company_name", _val(row, 1)): _val(row, "id", _val(row, 0)) for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
+        existing_priv = {(_val(row, "title", _val(row, 0)), _val(row, "company_id", _val(row, 1))) for row in conn.execute("SELECT title, company_id FROM private_jobs").fetchall()}
 
         for pj in fetch_live_public_private_jobs(max_pages=max_pages):
             priv_key = (pj.get("direct_apply_url") or f"{pj.get('company_name')}|{pj.get('title')}").strip()
@@ -568,8 +582,8 @@ def run_ai_job_agent_sync(
         conn.commit()
         append_sent_cache(newly_cached, cache_path=cache_path)
 
-        total_approved = conn.execute("SELECT COUNT(*) FROM govt_jobs WHERE approval_status = 'approved'").fetchone()[0]
-        total_priv = conn.execute("SELECT COUNT(*) FROM private_jobs WHERE approval_status = 'approved'").fetchone()[0]
+        total_approved = _val(conn.execute("SELECT COUNT(*) FROM govt_jobs WHERE approval_status = 'approved'").fetchone(), 0, 0)
+        total_priv = _val(conn.execute("SELECT COUNT(*) FROM private_jobs WHERE approval_status = 'approved'").fetchone(), 0, 0)
         print(f"Added: {added} | Updated: {updated} | Skipped: {skipped} | Govt: {total_approved} | Private: {total_priv}")
 
         return {
