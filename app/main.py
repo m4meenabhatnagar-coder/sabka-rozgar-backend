@@ -370,7 +370,7 @@ def seed_initial_data_if_empty():
                     """
                     INSERT INTO companies (
                         owner_user_id, company_name, official_domain, verification_status, is_verified, created_at
-                    ) VALUES (?, 'TechBharat Solutions Pvt Ltd', 'techbharat.in', 'verified', 1, ?)
+                    ) VALUES (?, '', 'sabkarozgar.in', 'verified', 1, ?)
                     """,
                     (owner_id, now),
                 )
@@ -386,7 +386,7 @@ def seed_initial_data_if_empty():
                     direct_apply_url, is_verified, approval_status, is_flagged_spam, created_at
                 ) VALUES (?, 'Junior Software Developer (Python / React Native)', 'IT & Software', 'hybrid', 'full-time',
                           'Noida, Uttar Pradesh', 'B.Tech / BCA / MCA', 38000, 55000, 0,
-                          'https://techbharat.in/careers', 1, 'approved', 0, ?)
+                          'https://sabkarozgar.in/careers', 1, 'approved', 0, ?)
                 """,
                 (comp_id, now),
             )
@@ -839,9 +839,32 @@ def register_company(payload: dict, current_user: dict = Depends(get_current_use
 @app.post("/api/v1/jobs/private")
 @app.post("/api/v1/jobs/private/post")
 def post_private_job(payload: dict, current_user: dict = Depends(get_current_user)):
+    import re
     now = datetime.utcnow().isoformat()
     conn = get_conn()
     try:
+        raw_title = re.sub(r"\s+", " ", str(payload.get("title") or "")).strip()
+        raw_company = re.sub(r"\s+", " ", str(payload.get("company_name") or "")).strip()
+        raw_domain = re.sub(r"\s+", " ", str(payload.get("domain") or "")).strip()
+        raw_loc = re.sub(r"\s+", " ", str(payload.get("location") or "")).strip()
+        raw_qual = re.sub(r"\s+", " ", str(payload.get("qualification") or "")).strip()
+        raw_skills = re.sub(r"\s+", " ", str(payload.get("skills_required") or "")).strip()
+        raw_url = str(payload.get("direct_apply_url") or "").strip()
+        raw_phone = re.sub(r"[^0-9+]", "", str(payload.get("hr_phone") or "")).strip()
+        raw_wa = re.sub(r"[^0-9+]", "", str(payload.get("hr_whatsapp") or raw_phone or "")).strip()
+
+        clean_title = raw_title.title() if raw_title and raw_title.islower() else (raw_title or "Untitled Role")
+        clean_company = raw_company.title() if raw_company and raw_company.islower() else (raw_company or "Verified Employer")
+        clean_domain = raw_domain or "General"
+        clean_loc = raw_loc if raw_loc and raw_loc.lower() not in {"na", "n/a", "none", "null", "india"} else "Greater Noida, Uttar Pradesh"
+        clean_qual = raw_qual or "12th / Graduate"
+
+        sal_min = max(0, int(payload.get("salary_min") or 15000))
+        sal_max = max(0, int(payload.get("salary_max") or 25000))
+        if sal_max and sal_min > sal_max:
+            sal_min, sal_max = sal_max, sal_min
+        exp_min = max(0, int(payload.get("experience_min_years") or 0))
+
         comp_id = payload.get("company_id")
         if not comp_id:
             comp = conn.execute("SELECT id FROM companies WHERE owner_user_id = ? ORDER BY id DESC LIMIT 1", (current_user["id"],)).fetchone()
@@ -850,15 +873,29 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
             else:
                 cur_c = conn.execute(
                     "INSERT INTO companies (owner_user_id, company_name, is_verified, verification_status, created_at) VALUES (?, ?, 1, 'verified', ?)",
-                    (current_user["id"], payload.get("company_name") or "Verified Employer", now),
+                    (current_user["id"], clean_company, now),
                 )
                 comp_id = cur_c.lastrowid
+                if not comp_id:
+                    c_row = conn.execute(
+                        "SELECT id FROM companies WHERE owner_user_id = ? AND company_name = ? AND created_at = ? ORDER BY id DESC LIMIT 1",
+                        (current_user["id"], clean_company, now),
+                    ).fetchone()
+                    if c_row:
+                        comp_id = c_row["id"] if isinstance(c_row, dict) else c_row[0]
 
-        scan_blob = f"{payload.get('title', '')} {payload.get('skills_required', '')} {payload.get('direct_apply_url', '')}".lower()
-        spam_keywords = ["registration fee", "security deposit", "pay first", "advance fee", "processing charge", "joining fee", "telegram earn"]
-        is_spam = 1 if any(k in scan_blob for k in spam_keywords) else 0
+        scan_blob = f"{clean_title} {clean_company} {clean_domain} {clean_loc} {raw_skills} {raw_url}".lower()
+        high_risk_terms = [
+            "registration fee", "security deposit", "pay first", "advance fee",
+            "processing charge", "joining fee", "telegram earn", "whatsapp earn",
+            "fees required", "pay money", "रजिस्ट्रेशन फीस", "जॉइनिंग फीस", "पैसे दो", "फीस जमा"
+        ]
+        medium_risk_terms = ["urgent hiring", "guaranteed income", "work from home earn", "commission only", "no interview"]
+
+        is_spam = 1 if any(k in scan_blob for k in high_risk_terms) else 0
+        has_medium = any(k in scan_blob for k in medium_risk_terms)
         approval_st = "pending" if is_spam else "approved"
-        risk_level = "high" if is_spam else "low"
+        risk_level = "high" if is_spam else ("medium" if has_medium else "low")
 
         cur = conn.execute(
             """
@@ -870,36 +907,69 @@ def post_private_job(payload: dict, current_user: dict = Depends(get_current_use
             """,
             (
                 int(comp_id),
-                payload.get("title") or "Untitled Role",
-                payload.get("domain") or "General",
+                clean_title,
+                clean_domain,
                 payload.get("work_mode") or "onsite",
                 payload.get("employment_type") or "full-time",
-                payload.get("location") or "India",
-                payload.get("qualification") or "12th / Graduate",
-                int(payload.get("salary_min") or 15000),
-                int(payload.get("salary_max") or 25000),
-                int(payload.get("experience_min_years") or 0),
-                payload.get("skills_required"),
-                payload.get("direct_apply_url"),
-                payload.get("hr_phone"),
-                payload.get("hr_whatsapp"),
-                0 if is_spam else 1,
+                clean_loc,
+                clean_qual,
+                sal_min,
+                sal_max,
+                exp_min,
+                raw_skills or None,
+                raw_url or None,
+                raw_phone or None,
+                raw_wa or None,
+                not bool(is_spam),
                 approval_st,
-                is_spam,
+                bool(is_spam),
                 now,
             ),
         )
+        new_job_id = getattr(cur, "lastrowid", None)
+        if not new_job_id:
+            try:
+                id_row = conn.execute(
+                    "SELECT id FROM private_jobs WHERE company_id = ? AND title = ? AND created_at = ? ORDER BY id DESC LIMIT 1",
+                    (int(comp_id), clean_title, now),
+                ).fetchone()
+                if id_row:
+                    new_job_id = id_row["id"] if isinstance(id_row, dict) else id_row[0]
+            except Exception:
+                new_job_id = None
         conn.commit()
-        msg = "à¤¸à¤‚à¤¦à¤¿à¤—à¥à¤§ à¤¶à¥à¤²à¥à¤•/à¤¶à¤¬à¥à¤¦ à¤®à¤¿à¤²à¤¨à¥‡ à¤•à¥‡ à¤•à¤¾à¤°à¤£ à¤¨à¥Œà¤•à¤°à¥€ à¤à¤¡à¤®à¤¿à¤¨ à¤¸à¤®à¥€à¤•à¥à¤·à¤¾ (Pending) à¤®à¥‡à¤‚ à¤­à¥‡à¤œà¥€ à¤—à¤ˆ à¤¹à¥ˆà¥¤" if is_spam else "à¤ªà¥à¤°à¤¾à¤‡à¤µà¥‡à¤Ÿ à¤¨à¥Œà¤•à¤°à¥€ AI à¤µà¥‡à¤°à¤¿à¤«à¤¼à¤¿à¤•à¥‡à¤¶à¤¨ à¤•à¥‡ à¤¬à¤¾à¤¦ à¤²à¤¾à¤‡à¤µ à¤ªà¥‹à¤¸à¥à¤Ÿ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥ˆà¥¤"
+        msg = (
+            "संदिग्ध शुल्क/शब्द मिलने के कारण नौकरी एडमिन समीक्षा (Pending) में भेजी गई है।"
+            if is_spam
+            else "प्राइवेट नौकरी AI वेरिफ़िकेशन के बाद लाइव पोस्ट हो गई है।"
+        )
         return {
             "status": "success",
-            "job_id": cur.lastrowid,
-            "ai_verification_scan": {"risk_level": risk_level, "is_flagged_spam": bool(is_spam)},
+            "job_id": new_job_id,
+            "approval_status": approval_st,
+            "ai_verification_scan": {
+                "risk_level": risk_level,
+                "is_flagged_spam": bool(is_spam),
+                "cleaned_location": clean_loc,
+                "salary_min": sal_min,
+                "salary_max": sal_max,
+            },
             "message": msg,
         }
+    except HTTPException:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+    except Exception as exc:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise HTTPException(status_code=500, detail=f"Failed to post private job: {exc}")
     finally:
         conn.close()
-
 
 @app.post("/api/v1/admin/govt-jobs/publish")
 def publish_govt_job(payload: dict):

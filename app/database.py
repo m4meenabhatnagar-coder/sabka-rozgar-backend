@@ -94,7 +94,18 @@ class PgCursorWrapper:
                         except Exception:
                             pass
             return self
-        self._cur.execute(adapted, clean_params or ())
+        norm_params = clean_params
+        if isinstance(clean_params, (tuple, list)) and ("is_verified" in adapted.lower() or "is_flagged_spam" in adapted.lower()):
+            cols_m = re.search(r"\(([^)]+)\)\s*VALUES", adapted, flags=re.IGNORECASE)
+            if cols_m:
+                col_names = [c.strip().lower() for c in cols_m.group(1).split(",")]
+                if len(col_names) == len(clean_params):
+                    tmp = list(clean_params)
+                    for idx_c, cname in enumerate(col_names):
+                        if cname in ("is_verified", "is_flagged_spam") and tmp[idx_c] is not None and not isinstance(tmp[idx_c], bool):
+                            tmp[idx_c] = bool(tmp[idx_c])
+                    norm_params = tuple(tmp)
+        self._cur.execute(adapted, norm_params or ())
         return self
 
     def fetchone(self):
