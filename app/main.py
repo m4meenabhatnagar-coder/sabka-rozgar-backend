@@ -52,6 +52,44 @@ def send_otp_email(to_email: str, otp: str):
             raise RuntimeError(f"Brevo API error: {resp.status}")
     return True
 
+
+def send_job_growth_alert(govt_added: int, private_added: int, summary_note: str = "") -> bool:
+    total_added = int(govt_added or 0) + int(private_added or 0)
+    if total_added <= 0:
+        return False
+    api_key = (os.getenv("BREVO_API_KEY") or "").strip()
+    if not api_key:
+        return False
+    sender_email = (os.getenv("SMTP_EMAIL") or "sabkarozgar.official@gmail.com").strip()
+    to_email = (os.getenv("ALERT_TO_EMAIL") or sender_email).strip()
+    if not to_email:
+        return False
+    payload = {
+        "sender": {"name": "Sabka Rozgar", "email": sender_email},
+        "to": [{"email": to_email}],
+        "subject": f"Sabka Rozgar: +{total_added} Nayi Jobs Add Huin (Govt +{govt_added}, Private +{private_added})",
+        "htmlContent": (
+            f"<h3>Sabka Rozgar — Nayi Jobs Update</h3>"
+            f"<p><b>Nayi Govt Jobs:</b> +{govt_added}<br>"
+            f"<b>Nayi Private Jobs:</b> +{private_added}<br>"
+            f"<b>Kul Nayi Jobs:</b> +{total_added}</p>"
+            f"<p>{summary_note or 'Live database sync successfully updated.'}</p>"
+        ),
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status in (200, 201, 202)
+    except Exception as exc:
+        print(f"JOB_ALERT_EMAIL_WARN: {exc}", flush=True)
+        return False
+
+
 from app.database import get_db_connection
 
 def get_conn():
@@ -431,6 +469,14 @@ def _run_agent_tracked():
     try:
         res = run_ai_job_agent_sync(DB_PATH)
         AGENT_LAST_STATUS["last_result"] = res
+        try:
+            if isinstance(res, dict):
+                g_add = int(res.get("inserted_govt") or res.get("govt_added") or res.get("new_govt") or 0)
+                p_add = int(res.get("inserted_private") or res.get("private_added") or res.get("new_private") or 0)
+                if (g_add + p_add) > 0:
+                    send_job_growth_alert(g_add, p_add, f"Agent sync summary: {res}")
+        except Exception as _alert_exc:
+            print(f"JOB_ALERT_HOOK_WARN: {_alert_exc}", flush=True)
         AGENT_LAST_STATUS["state"] = "completed"
     except Exception as exc:
         AGENT_LAST_STATUS["last_error"] = str(exc)
