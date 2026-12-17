@@ -377,15 +377,25 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
             ("Noida", "sales executive"),
             ("Greater Noida", "back office"),
             ("Delhi NCR", "software developer"),
-            ("India", "customer support"),
-            ("India", "accountant"),
+            ("Mumbai", "executive"),
+            ("Kolkata", "office assistant"),
+            ("Bengaluru", "software engineer"),
+            ("Hyderabad", "customer support"),
+            ("Pune", "mechanical engineer"),
+            ("Chennai", "data entry"),
+            ("Ahmedabad", "accountant"),
+            ("Jaipur", "digital marketing"),
+            ("Lucknow", "hr executive"),
+            ("India", "telecaller"),
+            ("India", "delivery"),
+            ("India", "work from home"),
         ]
         for idx_q, (where_q, what_q) in enumerate(queries, 1):
             try:
                 q_url = (
                     f"https://api.adzuna.com/v1/api/jobs/in/search/1"
                     f"?app_id={urllib.parse.quote(adz_id)}&app_key={urllib.parse.quote(adz_key)}"
-                    f"&results_per_page=15&what={urllib.parse.quote(what_q)}&where={urllib.parse.quote(where_q)}"
+                    f"&results_per_page=30&what={urllib.parse.quote(what_q)}&where={urllib.parse.quote(where_q)}"
                     f"&content-type=application/json"
                 )
                 adz_data = _http_get_json_with_retry(q_url)
