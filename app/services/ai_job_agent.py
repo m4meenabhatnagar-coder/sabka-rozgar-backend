@@ -609,7 +609,7 @@ def run_ai_job_agent_sync(
         owner = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
         owner_id = _val(owner, "id", _val(owner, 0)) if owner else 1
         company_cache = {_val(row, "company_name", _val(row, 1)): _val(row, "id", _val(row, 0)) for row in conn.execute("SELECT id, company_name FROM companies").fetchall()}
-        existing_priv = {(_val(row, "title", _val(row, 0)), _val(row, "company_id", _val(row, 1))) for row in conn.execute("SELECT title, company_id FROM private_jobs").fetchall()}
+        existing_priv = {((_val(row, "title", _val(row, 0)) or "").strip().lower(), _val(row, "company_id", _val(row, 1)), ((_val(row, "location", _val(row, 2)) or "").strip().lower())) for row in conn.execute("SELECT title, company_id, location FROM private_jobs").fetchall()}
 
         for pj in fetch_live_public_private_jobs(max_pages=max_pages):
             priv_key = (pj.get("direct_apply_url") or f"{pj.get('company_name')}|{pj.get('title')}").strip()
@@ -636,7 +636,9 @@ def run_ai_job_agent_sync(
                     continue
                 company_cache[cname] = comp_id
 
-            db_key = (cleaned_pj["title"], comp_id)
+            norm_title = (cleaned_pj.get("title") or "").strip().lower()
+            norm_loc = (cleaned_pj.get("location") or "").strip().lower()
+            db_key = (norm_title, comp_id, norm_loc)
             if db_key not in existing_priv:
                 conn.execute(
                     """
@@ -657,14 +659,14 @@ def run_ai_job_agent_sync(
                 )
                 existing_priv.add(db_key)
                 added += 1
+
+                if push_to_render:
+                    _post_json_to_render("/api/v1/jobs/private/post", cleaned_pj, render_token)
+
+                sent_cache.add(priv_key)
+                newly_cached.append(priv_key)
             else:
                 skipped += 1
-
-            if push_to_render:
-                _post_json_to_render("/api/v1/jobs/private/post", cleaned_pj, render_token)
-
-            sent_cache.add(priv_key)
-            newly_cached.append(priv_key)
 
         conn.commit()
         append_sent_cache(newly_cached, cache_path=cache_path)
