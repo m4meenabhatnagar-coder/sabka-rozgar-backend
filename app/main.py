@@ -467,7 +467,7 @@ def _run_agent_tracked():
     AGENT_LAST_STATUS["state"] = "running"
     AGENT_LAST_STATUS["last_error"] = None
     try:
-        res = run_ai_job_agent_sync(DB_PATH)
+        res = run_ai_job_agent_sync(DB_PATH, push_to_render=True)
         AGENT_LAST_STATUS["last_result"] = res
         try:
             if isinstance(res, dict):
