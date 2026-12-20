@@ -672,7 +672,11 @@ def run_ai_job_agent_sync(
         append_sent_cache(newly_cached, cache_path=cache_path)
 
         total_approved = _val(conn.execute("SELECT COUNT(*) FROM govt_jobs WHERE approval_status = 'approved'").fetchone(), 0, 0)
+        if not total_approved:
+            total_approved = _val(conn.execute("SELECT COUNT(*) FROM govt_jobs").fetchone(), 0, 0)
         total_priv = _val(conn.execute("SELECT COUNT(*) FROM private_jobs WHERE approval_status = 'approved'").fetchone(), 0, 0)
+        if not total_priv:
+            total_priv = _val(conn.execute("SELECT COUNT(*) FROM private_jobs").fetchone(), 0, 0)
         print(f"Added: {added} | Updated: {updated} | Skipped: {skipped} | Govt: {total_approved} | Private: {total_priv}")
 
         return {
