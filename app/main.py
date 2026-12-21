@@ -1314,15 +1314,42 @@ def increment_job_view(job_type: str, job_id: int):
 
     conn = get_conn()
     try:
-        cur = conn.execute(
-            f"UPDATE {table} SET views = COALESCE(views, 0) + 1 WHERE id = ?",
-            (job_id,),
-        )
+        is_pg = conn.__class__.__module__.startswith(("psycopg", "pg8000")) or hasattr(conn, "info")
+        ph = "%s" if is_pg else "?"
+        try:
+            cur = conn.execute(
+                f"UPDATE {table} SET views = COALESCE(views, 0) + 1 WHERE id = {ph}",
+                (job_id,),
+            )
+        except Exception:
+            conn.rollback() if hasattr(conn, "rollback") else None
+            alter_sql = (
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS views INTEGER NOT NULL DEFAULT 0"
+                if is_pg
+                else f"ALTER TABLE {table} ADD COLUMN views INTEGER NOT NULL DEFAULT 0"
+            )
+            conn.execute(alter_sql)
+            cur = conn.execute(
+                f"UPDATE {table} SET views = COALESCE(views, 0) + 1 WHERE id = {ph}",
+                (job_id,),
+            )
+
         conn.commit()
-        if getattr(cur, "rowcount", 0) == 0:
+        rowcount = getattr(cur, "rowcount", -1)
+        row = conn.execute(
+            f"SELECT id, COALESCE(views, 0) FROM {table} WHERE id = {ph}",
+            (job_id,),
+        ).fetchone()
+        if not row and rowcount == 0:
             raise HTTPException(status_code=404, detail="Job not found")
-        row = conn.execute(f"SELECT id, COALESCE(views, 0) FROM {table} WHERE id = ?", (job_id,)).fetchone()
         views_val = int(row[1]) if row else 0
         return {"status": "ok", "job_type": jt, "job_id": job_id, "views": views_val}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if hasattr(conn, "rollback"):
+            try: conn.rollback()
+            except Exception: pass
+        raise HTTPException(status_code=500, detail=f"View increment failed: {type(exc).__name__}: {exc}")
     finally:
         conn.close()
