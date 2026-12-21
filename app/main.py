@@ -310,6 +310,9 @@ CREATE TABLE IF NOT EXISTS private_jobs (
         for c in ["hr_phone VARCHAR(30)", "hr_whatsapp VARCHAR(30)"]:
             try: conn.execute(f"ALTER TABLE private_jobs ADD COLUMN {c}")
             except Exception: pass
+        for tbl in ("govt_jobs", "private_jobs"):
+            try: conn.execute(f"ALTER TABLE {tbl} ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+            except Exception: pass
         conn.commit()
     finally:
         conn.close()
@@ -1297,3 +1300,29 @@ def get_my_applications(current_user: dict = Depends(get_current_user)):
 
 
 
+from fastapi import HTTPException
+
+@app.post("/api/v1/jobs/{job_type}/{job_id}/view")
+def increment_job_view(job_type: str, job_id: int):
+    jt = (job_type or "").strip().lower()
+    if jt in ("govt", "government", "govt_job"):
+        table = "govt_jobs"
+    elif jt in ("private", "priv", "private_job"):
+        table = "private_jobs"
+    else:
+        raise HTTPException(status_code=400, detail="Invalid job_type. Use 'govt' or 'private'.")
+
+    conn = get_conn()
+    try:
+        cur = conn.execute(
+            f"UPDATE {table} SET views = COALESCE(views, 0) + 1 WHERE id = ?",
+            (job_id,),
+        )
+        conn.commit()
+        if getattr(cur, "rowcount", 0) == 0:
+            raise HTTPException(status_code=404, detail="Job not found")
+        row = conn.execute(f"SELECT id, COALESCE(views, 0) FROM {table} WHERE id = ?", (job_id,)).fetchone()
+        views_val = int(row[1]) if row else 0
+        return {"status": "ok", "job_type": jt, "job_id": job_id, "views": views_val}
+    finally:
+        conn.close()
