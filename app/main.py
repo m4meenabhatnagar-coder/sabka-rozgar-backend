@@ -1358,9 +1358,29 @@ def increment_job_view(job_type: str, job_id: int):
 @app.post("/api/v1/agent/fix-urls")
 def fix_govt_job_urls():
     conn = get_db_connection()
+    raw_conn = None
+    using_raw = False
     try:
-        is_pg = conn.__class__.__module__.startswith("psycopg2") or hasattr(conn, "server_version")
-        cur = conn.cursor()
+        db_url = os.environ.get("DATABASE_URL", "").strip()
+        if db_url.startswith("postgres"):
+            try:
+                import psycopg2
+                raw_conn = psycopg2.connect(db_url)
+                using_raw = True
+            except Exception:
+                raw_conn = None
+
+        if raw_conn is None:
+            for attr in ("_conn", "raw_conn", "connection", "conn"):
+                cand = getattr(conn, attr, None)
+                if cand is not None and hasattr(cand, "cursor"):
+                    raw_conn = cand
+                    using_raw = True
+                    break
+
+        exec_conn = raw_conn if raw_conn is not None else conn
+        is_pg = bool(using_raw and (exec_conn.__class__.__module__.startswith("psycopg2") or hasattr(exec_conn, "server_version")))
+        cur = exec_conn.cursor()
 
         results = {}
         errors = {}
@@ -1380,9 +1400,9 @@ def fix_govt_job_urls():
             except Exception as exc:
                 errors[key] = f"{type(exc).__name__}: {exc}"
                 results[key] = 0
-                if is_pg and hasattr(conn, "rollback"):
+                if is_pg and hasattr(exec_conn, "rollback"):
                     try:
-                        conn.rollback()
+                        exec_conn.rollback()
                     except Exception:
                         pass
 
@@ -1429,19 +1449,29 @@ def fix_govt_job_urls():
         upd("ossc", "https://www.ossc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%ossc%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR " + bad + ")")
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
-        conn.commit()
+        exec_conn.commit()
         return {
             "status": "ok" if not errors else "partial",
+            "used_raw_conn": using_raw,
             "updated": results,
             "errors": errors,
             "total_updated": sum(results.values()),
         }
     except Exception as exc:
-        if hasattr(conn, "rollback"):
-            try:
-                conn.rollback()
-            except Exception:
-                pass
+        for c in (raw_conn, conn):
+            if c is not None and hasattr(c, "rollback"):
+                try:
+                    c.rollback()
+                except Exception:
+                    pass
         raise HTTPException(status_code=500, detail=f"URL fix failed: {type(exc).__name__}: {exc}")
     finally:
-        conn.close()
+        if raw_conn is not None and raw_conn is not conn:
+            try:
+                raw_conn.close()
+            except Exception:
+                pass
+        try:
+            conn.close()
+        except Exception:
+            pass
