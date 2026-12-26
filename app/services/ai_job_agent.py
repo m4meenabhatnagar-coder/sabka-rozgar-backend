@@ -14,7 +14,7 @@ TRUSTED_SUFFIXES = (".gov.in", ".nic.in", ".ac.in", ".org.in")
 
 TRUSTED_GOV_DOMAINS = (
     "ssc.gov.in", "upsc.gov.in", "upsconline.nic.in", "uppsc.up.nic.in", "uppbpb.gov.in",
-    "upsssc.gov.in", "rrbcdg.gov.in", "indianrailways.gov.in", "ibps.in", "sbi.co.in",
+    "upsssc.gov.in", "rrbapply.gov.in", "ibps.in", "sbi.co.in",
     "rbi.org.in", "nta.ac.in", "kvsangathan.nic.in", "navodaya.gov.in", "ncs.gov.in",
     "indiapostgdsonline.gov.in", "joinindianarmy.nic.in", "joinindiannavy.gov.in",
     "agnipathvayu.cdac.in", "bpsc.bih.nic.in", "csbc.bih.nic.in", "mppsc.mp.gov.in",
@@ -27,17 +27,17 @@ TRUSTED_GOV_DOMAINS = (
 )
 
 OFFICIAL_FEEDS = [
-    {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt"},
+    {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt"},
     {"source": "Union Public Service Commission (UPSC)", "url": "https://upsc.gov.in/rss.xml", "fallback_apply": "https://upsconline.nic.in/upsc/OTRP/index.php", "category": "UPSC"},
-    {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
-    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
-    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/Pages/Search.aspx", "category": "Central Govt", "paged": True},
+    {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
+    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
+    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
 ]
 
 CURATED_DIRECT_PORTAL_UPDATES = [
     {"category": "SSC", "post_name": "SSC CGL / CHSL / GD & MTS Combined Recruitment 2026", "department": "Staff Selection Commission (SSC)", "vacancies_count": 17727, "qualification": "10th / 12th / Bachelor's Degree", "age_limit": "18-32 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://ssc.gov.in/for-candidates/tentative-vacancy", "official_apply_url": "https://ssc.gov.in/login", "verified_source": "SSC Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "UPSC", "post_name": "UPSC Civil Services / Engineering / CDS & NDA Online Form", "department": "Union Public Service Commission (UPSC)", "vacancies_count": 1056, "qualification": "12th / Graduate / Engineering Degree", "age_limit": "19-32 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "official_apply_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "verified_source": "UPSC OTR Official Portal (AI Agent Verified)", "is_clean": True},
-    {"category": "Railway", "post_name": "Railway RRB NTPC, Group D & ALP Technician Recruitment 2026", "department": "Railway Recruitment Board (Ministry of Railways)", "vacancies_count": 32400, "qualification": "10th / ITI / 12th / Graduate", "age_limit": "18-36 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.rrbcdg.gov.in/", "official_apply_url": "https://www.rrbcdg.gov.in/", "verified_source": "RRB Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Railway", "post_name": "Railway RRB NTPC, Group D & ALP Technician Recruitment 2026", "department": "Railway Recruitment Board (Ministry of Railways)", "vacancies_count": 32400, "qualification": "10th / ITI / 12th / Graduate", "age_limit": "18-36 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.rrbapply.gov.in/", "official_apply_url": "https://www.rrbapply.gov.in/", "verified_source": "RRB Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Banking", "post_name": "IBPS CRP PO / Clerk / Specialist Officer (SO) Recruitment", "department": "Institute of Banking Personnel Selection (IBPS)", "vacancies_count": 8450, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.ibps.in/", "official_apply_url": "https://www.ibps.in/", "verified_source": "IBPS Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Banking", "post_name": "State Bank of India (SBI) Probationary Officer & Junior Associate", "department": "State Bank of India (SBI)", "vacancies_count": 6200, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://sbi.co.in/web/careers", "official_apply_url": "https://sbi.co.in/web/careers", "verified_source": "SBI Careers Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Defence", "post_name": "Indian Army Agniveer / Technical & Officer Entry Rally 2026", "department": "Indian Army (Ministry of Defence)", "vacancies_count": 25000, "qualification": "8th / 10th / 12th / Graduate", "age_limit": "17.5-23 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://joinindianarmy.nic.in/", "official_apply_url": "https://joinindianarmy.nic.in/", "verified_source": "Join Indian Army Portal (AI Agent Verified)", "is_clean": True},
@@ -53,7 +53,7 @@ CURATED_DIRECT_PORTAL_UPDATES = [
     {"category": "State Govt", "post_name": "MPPSC, MPESB & RPSC / RSMSSB State Services & Patwari Recruitment", "department": "Madhya Pradesh & Rajasthan State Recruitment Boards", "vacancies_count": 8200, "qualification": "12th / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mppsc.mp.gov.in/", "official_apply_url": "https://rpsc.rajasthan.gov.in/", "verified_source": "MPPSC & RPSC Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "DSSSB Delhi, HPSC / HSSC Haryana & UKPSC Uttarakhand Group B/C Posts", "department": "Delhi, Haryana & Uttarakhand Recruitment Commissions", "vacancies_count": 6900, "qualification": "10th / 12th / Graduate", "age_limit": "18-37 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://dsssb.delhi.gov.in/", "official_apply_url": "https://hssc.gov.in/", "verified_source": "DSSSB & HSSC Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "MPSC Maharashtra, WBPSC West Bengal, TNPSC & KPSC State Vacancies", "department": "Maharashtra, West Bengal, Tamil Nadu & Karnataka PSCs", "vacancies_count": 11400, "qualification": "10th / 12th / Graduate", "age_limit": "18-38 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mpsc.gov.in/", "official_apply_url": "https://www.tnpsc.gov.in/", "verified_source": "State PSC Official Portals (AI Agent Verified)", "is_clean": True},
-    {"category": "Central Govt", "post_name": "National Career Service (NCS) Central & PSU Recruitment Drive", "department": "Ministry of Labour & Employment, Govt of India", "vacancies_count": 5400, "qualification": "10th / 12th / ITI / Diploma / Graduate", "age_limit": "18-35 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.ncs.gov.in/Pages/Search.aspx", "official_apply_url": "https://www.ncs.gov.in/Pages/Search.aspx", "verified_source": "NCS Govt Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "Central Govt", "post_name": "National Career Service (NCS) Central & PSU Recruitment Drive", "department": "Ministry of Labour & Employment, Govt of India", "vacancies_count": 5400, "qualification": "10th / 12th / ITI / Diploma / Graduate", "age_limit": "18-35 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.ncs.gov.in/", "official_apply_url": "https://www.ncs.gov.in/", "verified_source": "NCS Govt Portal (AI Agent Verified)", "is_clean": True},
 ]
 
 JOB_KEYWORDS = (
@@ -74,7 +74,7 @@ def is_valid_job_or_exam(title: str, url: str = "") -> bool:
     return any(good in t for good in JOB_KEYWORDS)
 
 
-def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/Pages/Search.aspx") -> Tuple[str, str]:
+def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/") -> Tuple[str, str]:
     t = f" {(title or '').lower()} "
     if any(k in t for k in (" mpesb ", " mp police ", " mspstet ", " vyapam ")):
         return "State Govt", "https://esb.mp.gov.in/"
@@ -87,7 +87,7 @@ def classify_department_and_portal(title: str, default_cat: str = "Central Govt"
     if any(k in t for k in (" upsssc ", " pet ", " lekhpal ")):
         return "State Govt", "https://upsssc.gov.in/"
     if any(k in t for k in (" rrb ", " railway ", " ntpc ", " alp ")):
-        return "Railway", "https://www.rrbcdg.gov.in/"
+        return "Railway", "https://www.rrbapply.gov.in/"
     if " ssc " in t or " cgl " in t or " chsl " in t or " mts " in t:
         return "SSC", "https://ssc.gov.in/"
     if " upsc " in t or " nda " in t or " cds " in t:
@@ -179,7 +179,7 @@ def _http_get_json_with_retry(url: str, timeout: int = 4, retries: int = 1) -> O
     return None
 
 
-def fetch_live_rss_items(max_pages: int = 6) -> List[Dict]:
+def fetch_live_rss_items(max_pages: int = 40) -> List[Dict]:
     fetched: List[Dict] = []
     seen_titles: Set[str] = set()
     for feed in OFFICIAL_FEEDS:
@@ -200,7 +200,7 @@ def fetch_live_rss_items(max_pages: int = 6) -> List[Dict]:
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     xml_bytes = resp.read()
                 root = ET.fromstring(xml_bytes)
-                for item in root.findall(".//item")[:100]:
+                for item in root.findall(".//item")[:500]:
                     title = (item.findtext("title") or "").strip()
                     raw_link = (item.findtext("link") or "").strip()
                     link = raw_link or feed["fallback_apply"]
@@ -241,6 +241,16 @@ GREENHOUSE_BOARDS = [
     ("unacademy", "Unacademy", "unacademy.com"),
     ("meesho", "Meesho", "meesho.com"),
     ("zepto", "Zepto", "zeptonow.com"),
+    ("zomato", "Zomato", "zomato.com"),
+    ("blinkit", "Blinkit", "blinkit.com"),
+    ("swiggyinstamart", "Swiggy Instamart", "swiggy.com"),
+    ("nykaa", "Nykaa", "nykaa.com"),
+    ("paytm", "Paytm", "paytm.com"),
+    ("urbanclap", "Urban Company", "urbancompany.com"),
+    ("dream11", "Dream11", "dream11.com"),
+    ("slice", "Slice", "sliceit.com"),
+    ("zeta", "Zeta", "zeta.tech"),
+    ("juspay", "Juspay", "juspay.in"),
 ]
 
 LEVER_BOARDS = [
@@ -252,11 +262,20 @@ LEVER_BOARDS = [
     ("lenskart", "Lenskart", "lenskart.com"),
     ("spinny", "Spinny", "spinny.com"),
     ("infra-market", "Infra.Market", "infra.market"),
+    ("udaan", "Udaan", "udaan.com"),
+    ("moglix", "Moglix", "moglix.com"),
+    ("zetwerk", "Zetwerk", "zetwerk.com"),
+    ("nobroker", "NoBroker", "nobroker.in"),
+    ("pharmeasy", "PharmEasy", "pharmeasy.in"),
+    ("shadowfax", "Shadowfax", "shadowfax.in"),
+    ("xpressbees", "XpressBees", "xpressbees.com"),
 ]
 
 INDIA_LOC_KEYWORDS = (
     "india", "bengaluru", "bangalore", "mumbai", "delhi", "ncr", "gurgaon", "gurugram",
-    "noida", "hyderabad", "pune", "chennai", "kolkata", "jaipur", "ahmedabad", "remote"
+    "noida", "greater noida", "hyderabad", "pune", "chennai", "kolkata", "jaipur",
+    "ahmedabad", "lucknow", "chandigarh", "indore", "kochi", "coimbatore", "nagpur",
+    "surat", "bhopal", "patna", "jaipur", "visakhapatnam", "bhubaneswar", "remote"
 )
 
 
@@ -340,10 +359,10 @@ def _fetch_greenhouse_and_lever_jobs() -> List[Dict]:
     return items_out
 
 
-def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
+def fetch_live_public_private_jobs(max_pages: int = 35) -> List[Dict]:
     fetched: List[Dict] = []
 
-    rem_data = _http_get_json_with_retry("https://remotive.com/api/remote-jobs?limit=50")
+    rem_data = _http_get_json_with_retry("https://remotive.com/api/remote-jobs?limit=150")
     if rem_data and isinstance(rem_data.get("jobs"), list):
         for item in rem_data["jobs"][:50]:
             loc_raw = item.get("candidate_required_location") or "Worldwide"
@@ -369,6 +388,25 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
 
     fetched.extend(_fetch_greenhouse_and_lever_jobs())
 
+    # _AUTO_LOAD_LOCAL_ENV_
+    for _env_path in (
+        r"C:\MyAppFactory\Android_Apps\Sabka_Rozgar\backend_clean\.env",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),
+    ):
+        if os.path.exists(_env_path):
+            try:
+                with open(_env_path, "r", encoding="utf-8") as _ef:
+                    for _line in _ef:
+                        _line = _line.strip()
+                        if not _line or _line.startswith("#") or "=" not in _line:
+                            continue
+                        _k, _v = _line.split("=", 1)
+                        _k = _k.strip()
+                        _v = _v.strip().strip('"').strip("'")
+                        if _k and _k not in os.environ:
+                            os.environ[_k] = _v
+            except Exception:
+                pass
     adz_id = (os.getenv("ADZUNA_APP_ID") or "").strip()
     adz_key = (os.getenv("ADZUNA_APP_KEY") or "").strip()
     if adz_id and adz_key:
@@ -391,9 +429,10 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
             ("India", "work from home"),
         ]
         for idx_q, (where_q, what_q) in enumerate(queries, 1):
-            try:
+            for page in range(1, min(max_pages, 3) + 1):
+              try:
                 q_url = (
-                    f"https://api.adzuna.com/v1/api/jobs/in/search/1"
+                    f"https://api.adzuna.com/v1/api/jobs/in/search/{page}"
                     f"?app_id={urllib.parse.quote(adz_id)}&app_key={urllib.parse.quote(adz_key)}"
                     f"&results_per_page=30&what={urllib.parse.quote(what_q)}&where={urllib.parse.quote(where_q)}"
                     f"&content-type=application/json"
@@ -442,8 +481,8 @@ def fetch_live_public_private_jobs(max_pages: int = 5) -> List[Dict]:
                         "hr_whatsapp": "",
                         "is_clean": True,
                     })
-            except Exception:
-                continue
+              except Exception:
+                  continue
 
     return fetched
 
