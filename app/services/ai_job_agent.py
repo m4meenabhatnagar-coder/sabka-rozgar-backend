@@ -28,7 +28,7 @@ TRUSTED_GOV_DOMAINS = (
 
 OFFICIAL_FEEDS = [
     {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt"},
-    {"source": "Union Public Service Commission (UPSC)", "url": "https://upsc.gov.in/rss.xml", "fallback_apply": "https://upsconline.nic.in/upsc/OTRP/index.php", "category": "UPSC"},
+    {"source": "Union Public Service Commission (UPSC)", "url": "https://upsc.gov.in/rss.xml", "fallback_apply": "https://upsc.gov.in/", "category": "UPSC"},
     {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
     {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
     {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
@@ -36,7 +36,7 @@ OFFICIAL_FEEDS = [
 
 CURATED_DIRECT_PORTAL_UPDATES = [
     {"category": "SSC", "post_name": "SSC CGL / CHSL / GD & MTS Combined Recruitment 2026", "department": "Staff Selection Commission (SSC)", "vacancies_count": 17727, "qualification": "10th / 12th / Bachelor's Degree", "age_limit": "18-32 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://ssc.gov.in/for-candidates/tentative-vacancy", "official_apply_url": "https://ssc.gov.in/login", "verified_source": "SSC Official Portal (AI Agent Verified)", "is_clean": True},
-    {"category": "UPSC", "post_name": "UPSC Civil Services / Engineering / CDS & NDA Online Form", "department": "Union Public Service Commission (UPSC)", "vacancies_count": 1056, "qualification": "12th / Graduate / Engineering Degree", "age_limit": "19-32 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "official_apply_url": "https://upsconline.nic.in/upsc/OTRP/index.php", "verified_source": "UPSC OTR Official Portal (AI Agent Verified)", "is_clean": True},
+    {"category": "UPSC", "post_name": "UPSC Civil Services / Engineering / CDS & NDA Online Form", "department": "Union Public Service Commission (UPSC)", "vacancies_count": 1056, "qualification": "12th / Graduate / Engineering Degree", "age_limit": "19-32 Years", "application_last_date": "2026-12-28", "official_notification_url": "https://upsc.gov.in/", "official_apply_url": "https://upsc.gov.in/", "verified_source": "UPSC OTR Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Railway", "post_name": "Railway RRB NTPC, Group D & ALP Technician Recruitment 2026", "department": "Railway Recruitment Board (Ministry of Railways)", "vacancies_count": 32400, "qualification": "10th / ITI / 12th / Graduate", "age_limit": "18-36 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.rrbapply.gov.in/", "official_apply_url": "https://www.rrbapply.gov.in/", "verified_source": "RRB Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Banking", "post_name": "IBPS CRP PO / Clerk / Specialist Officer (SO) Recruitment", "department": "Institute of Banking Personnel Selection (IBPS)", "vacancies_count": 8450, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.ibps.in/", "official_apply_url": "https://www.ibps.in/", "verified_source": "IBPS Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Banking", "post_name": "State Bank of India (SBI) Probationary Officer & Junior Associate", "department": "State Bank of India (SBI)", "vacancies_count": 6200, "qualification": "Graduate in any discipline", "age_limit": "20-30 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://sbi.co.in/web/careers", "official_apply_url": "https://sbi.co.in/web/careers", "verified_source": "SBI Careers Portal (AI Agent Verified)", "is_clean": True},
@@ -45,11 +45,11 @@ CURATED_DIRECT_PORTAL_UPDATES = [
     {"category": "Central Govt", "post_name": "India Post Gramin Dak Sevak (GDS) All-India Circle Recruitment", "department": "Department of Posts, Ministry of Communications", "vacancies_count": 28500, "qualification": "10th Pass with Local Language", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://indiapostgdsonline.gov.in/", "official_apply_url": "https://indiapostgdsonline.gov.in/", "verified_source": "India Post GDS Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "Teaching", "post_name": "NTA UGC NET / CSIR NET & Kendriya Vidyalaya (KVS / NVS) Teaching Posts", "department": "National Testing Agency (NTA), KVS & NVS", "vacancies_count": 9400, "qualification": "B.Ed / Post Graduate / CTET", "age_limit": "21-40 Years", "application_last_date": "2026-12-27", "official_notification_url": "https://www.nta.ac.in/", "official_apply_url": "https://kvsangathan.nic.in/", "verified_source": "NTA & KVS Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "Medical", "post_name": "AIIMS NORCET Nursing Officer & Medical Paramedical Recruitment", "department": "All India Institute of Medical Sciences (AIIMS)", "vacancies_count": 4200, "qualification": "B.Sc Nursing / GNM / Diploma / MBBS", "age_limit": "18-35 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.aiimsexams.ac.in/", "official_apply_url": "https://www.aiimsexams.ac.in/", "verified_source": "AIIMS Exams Official Portal (AI Agent Verified)", "is_clean": True},
-    {"category": "PSU", "post_name": "ISRO, DRDO & Maharatna PSUs (IOCL / NTPC / ONGC) Scientist & Apprentice", "department": "ISRO / DRDO / Central Public Sector Enterprises", "vacancies_count": 5600, "qualification": "ITI / Diploma / B.Tech / B.Sc", "age_limit": "18-32 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.isro.gov.in/Careers.html", "official_apply_url": "https://www.drdo.gov.in/drdo/careers", "verified_source": "ISRO & DRDO Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "PSU", "post_name": "ISRO, DRDO & Maharatna PSUs (IOCL / NTPC / ONGC) Scientist & Apprentice", "department": "ISRO / DRDO / Central Public Sector Enterprises", "vacancies_count": 5600, "qualification": "ITI / Diploma / B.Tech / B.Sc", "age_limit": "18-32 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://www.isro.gov.in/Careers.html", "official_apply_url": "https://www.drdo.gov.in/", "verified_source": "ISRO & DRDO Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "Court", "post_name": "Supreme Court & High Courts Clerk, Stenographer & Judicial Assistant", "department": "High Courts & District Judiciary of India", "vacancies_count": 3100, "qualification": "Graduate / Law Graduate / Typing", "age_limit": "18-35 Years", "application_last_date": "2026-12-29", "official_notification_url": "https://www.sci.gov.in/", "official_apply_url": "https://www.allahabadhighcourt.in/", "verified_source": "Indian Judiciary Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "Police", "post_name": "UP Police Constable, SI & Ministerial Recruitment Board Drive", "department": "Uttar Pradesh Police Recruitment & Promotion Board (UPPRPB)", "vacancies_count": 19200, "qualification": "12th Pass / Graduate", "age_limit": "18-28 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://uppbpb.gov.in/", "official_apply_url": "https://uppbpb.gov.in/", "verified_source": "UPPRPB Official Portal (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "UPPSC RO/ARO, PCS & UPSSSC Lekhpal / Junior Assistant Vacancies", "department": "UPPSC & UP Subordinate Services Selection Commission", "vacancies_count": 7800, "qualification": "12th + PET / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://uppsc.up.nic.in/CandidatePages/Notifications.aspx", "official_apply_url": "https://upsssc.gov.in/", "verified_source": "UPPSC & UPSSSC Portals (AI Agent Verified)", "is_clean": True},
-    {"category": "State Govt", "post_name": "BPSC Bihar Combined Competitive, Police (CSBC) & Teacher (TRE)", "department": "Bihar Public Service Commission & CSBC Bihar", "vacancies_count": 14500, "qualification": "12th / Graduate / D.El.Ed / B.Ed", "age_limit": "18-37 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://www.bpsc.bih.nic.in/", "official_apply_url": "https://csbc.bih.nic.in/", "verified_source": "BPSC & CSBC Official Portals (AI Agent Verified)", "is_clean": True},
+    {"category": "State Govt", "post_name": "BPSC Bihar Combined Competitive, Police (CSBC) & Teacher (TRE)", "department": "Bihar Public Service Commission & CSBC Bihar", "vacancies_count": 14500, "qualification": "12th / Graduate / D.El.Ed / B.Ed", "age_limit": "18-37 Years", "application_last_date": "2026-12-30", "official_notification_url": "https://bpsc.bihar.gov.in/", "official_apply_url": "https://csbc.bih.nic.in/", "verified_source": "BPSC & CSBC Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "MPPSC, MPESB & RPSC / RSMSSB State Services & Patwari Recruitment", "department": "Madhya Pradesh & Rajasthan State Recruitment Boards", "vacancies_count": 8200, "qualification": "12th / Graduate", "age_limit": "18-40 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mppsc.mp.gov.in/", "official_apply_url": "https://rpsc.rajasthan.gov.in/", "verified_source": "MPPSC & RPSC Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "DSSSB Delhi, HPSC / HSSC Haryana & UKPSC Uttarakhand Group B/C Posts", "department": "Delhi, Haryana & Uttarakhand Recruitment Commissions", "vacancies_count": 6900, "qualification": "10th / 12th / Graduate", "age_limit": "18-37 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://dsssb.delhi.gov.in/", "official_apply_url": "https://hssc.gov.in/", "verified_source": "DSSSB & HSSC Official Portals (AI Agent Verified)", "is_clean": True},
     {"category": "State Govt", "post_name": "MPSC Maharashtra, WBPSC West Bengal, TNPSC & KPSC State Vacancies", "department": "Maharashtra, West Bengal, Tamil Nadu & Karnataka PSCs", "vacancies_count": 11400, "qualification": "10th / 12th / Graduate", "age_limit": "18-38 Years", "application_last_date": "2026-12-31", "official_notification_url": "https://mpsc.gov.in/", "official_apply_url": "https://www.tnpsc.gov.in/", "verified_source": "State PSC Official Portals (AI Agent Verified)", "is_clean": True},
@@ -75,6 +75,25 @@ def is_valid_job_or_exam(title: str, url: str = "") -> bool:
 
 
 def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/") -> Tuple[str, str]:
+    _tl = (title or "").lower()
+    _extra_map = [
+        (("uiic", "united india"), "Banking", "https://uiic.co.in/"),
+        (("lic ", "niacl", "oicl"), "Banking", "https://licindia.in/careers"),
+        (("income tax",), "Central Govt", "https://incometaxindia.gov.in/"),
+        (("naval dockyard",), "Defence", "https://www.indiannavy.gov.in/"),
+        (("icar",), "Central Govt", "https://icar.org.in/"),
+        (("upsrtc",), "State Govt", "https://upsrtc.up.gov.in/"),
+        (("csir",), "Central Govt", "https://www.csir.res.in/"),
+        (("icmr",), "Medical", "https://www.icmr.gov.in/"),
+        (("sail",), "PSU", "https://sailcareers.com/"),
+        (("coal india", "ncl ", "secl "), "PSU", "https://www.coalindia.in/careers/"),
+        (("powergrid", "pgcil"), "PSU", "https://www.powergrid.in/en/career"),
+        (("epfo",), "Central Govt", "https://www.epfindia.gov.in/"),
+        (("iit ", "iiit ", "nit ", "iim "), "Teaching", "https://education.gov.in/"),
+    ]
+    for _kws, _cat, _url in _extra_map:
+        if any(_k in _tl for _k in _kws):
+            return _cat, _url
     t = f" {(title or '').lower()} "
     if any(k in t for k in (" mpesb ", " mp police ", " mspstet ", " vyapam ")):
         return "State Govt", "https://esb.mp.gov.in/"
@@ -103,7 +122,7 @@ def classify_department_and_portal(title: str, default_cat: str = "Central Govt"
     if " isro " in t:
         return "PSU", "https://www.isro.gov.in/Careers.html"
     if " drdo " in t:
-        return "PSU", "https://www.drdo.gov.in/drdo/careers"
+        return "PSU", "https://www.drdo.gov.in/"
     if " india post " in t or " gds " in t:
         return "Central Govt", "https://indiapostgdsonline.gov.in/"
     if " indian army " in t or " agniveer " in t:
