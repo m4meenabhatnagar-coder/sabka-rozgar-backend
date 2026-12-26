@@ -1502,6 +1502,13 @@ def fix_govt_job_urls():
         upd("ins_lic", "https://licindia.in/careers", "(LOWER(COALESCE(post_name,'')) LIKE '%lic %' OR LOWER(COALESCE(post_name,'')) LIKE '%niacl%' OR LOWER(COALESCE(post_name,'')) LIKE '%oicl%') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("upsc_all", "https://upsc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%upsc%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 6e. Split education.gov.in home-page rows to relevant portals
+        edu_cond = "LOWER(COALESCE(official_apply_url,'')) LIKE '%education.gov.in%'"
+        upd("edu_du", "https://recruitment.uod.ac.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%delhi university%' OR LOWER(COALESCE(post_name,'')) LIKE '% du %') AND {edu_cond}")
+        upd("edu_hprca", "https://hppsconline.hp.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%hprca%' AND {edu_cond}")
+        upd("edu_kea", "https://cetonline.karnataka.gov.in/kea/", f"(LOWER(COALESCE(post_name,'')) LIKE '%kea %' OR LOWER(COALESCE(post_name,'')) LIKE '%karnataka pu%') AND {edu_cond}")
+        upd("edu_ugc", "https://www.ugc.gov.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%iit %' OR LOWER(COALESCE(post_name,'')) LIKE '%iiit %' OR LOWER(COALESCE(post_name,'')) LIKE '%nit %' OR LOWER(COALESCE(post_name,'')) LIKE '%vidyapith%' OR LOWER(COALESCE(post_name,'')) LIKE '%university%') AND {edu_cond}")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
