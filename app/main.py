@@ -1360,22 +1360,21 @@ def fix_govt_job_urls():
     conn = get_db_connection()
     try:
         is_pg = conn.__class__.__module__.startswith("psycopg2") or hasattr(conn, "server_version")
-        ph = "%s" if is_pg else "?"
         cur = conn.cursor()
 
         results = {}
         errors = {}
 
         def upd(key, target_url, cond_sql):
-            cond_eff = cond_sql.replace("%", "%%") if is_pg else cond_sql
+            safe_url = target_url.replace("'", "''")
             sql = (
                 f"UPDATE govt_jobs SET "
-                f"official_apply_url = {ph}, "
-                f"official_notification_url = {ph} "
-                f"WHERE {cond_eff}"
+                f"official_apply_url = '{safe_url}', "
+                f"official_notification_url = '{safe_url}' "
+                f"WHERE {cond_sql}"
             )
             try:
-                cur.execute(sql, (target_url, target_url))
+                cur.execute(sql)
                 rc = getattr(cur, "rowcount", 0)
                 results[key] = 0 if (rc is None or rc < 0) else int(rc)
             except Exception as exc:
