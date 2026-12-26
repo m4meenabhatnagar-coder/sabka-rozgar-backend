@@ -1481,6 +1481,13 @@ def fix_govt_job_urls():
         upd("upsssc_trim", "https://upsssc.gov.in/", "TRIM(COALESCE(official_apply_url,'')) = 'https://upsssc.gov.in'")
         upd("ntpc_trim", "https://careers.ntpc.co.in/", "TRIM(COALESCE(official_apply_url,'')) = 'https://careers.ntpc.co.in'")
 
+        # 6c. Specific orgs currently trapped under generic ncs.gov.in
+        upd("ins_uiic", "https://uiic.co.in/", "(LOWER(COALESCE(post_name,'')) LIKE '%uiic%' OR LOWER(COALESCE(post_name,'')) LIKE '%united india%') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("tax_it", "https://incometaxindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%income tax%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("navy_dockyard", "https://www.indiannavy.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%naval dockyard%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("agri_icar", "https://icar.org.in/", "LOWER(COALESCE(post_name,'')) LIKE '%icar%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("upsrtc", "https://upsrtc.up.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%upsrtc%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
