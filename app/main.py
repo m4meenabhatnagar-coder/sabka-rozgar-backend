@@ -1367,11 +1367,12 @@ def fix_govt_job_urls():
         errors = {}
 
         def upd(key, target_url, cond_sql):
+            cond_eff = cond_sql.replace("%", "%%") if is_pg else cond_sql
             sql = (
                 f"UPDATE govt_jobs SET "
                 f"official_apply_url = {ph}, "
                 f"official_notification_url = {ph} "
-                f"WHERE {cond_sql}"
+                f"WHERE {cond_eff}"
             )
             try:
                 cur.execute(sql, (target_url, target_url))
