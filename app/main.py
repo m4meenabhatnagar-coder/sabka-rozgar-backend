@@ -1468,6 +1468,19 @@ def fix_govt_job_urls():
         upd("psc_mppsc", "https://mppsc.mp.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%mppsc%' AND {generic_or_bad}")
         upd("ossc", "https://www.ossc.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%ossc%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR {generic_or_bad})")
 
+        # 6b. Fix known 404 paths and legacy domain variants
+        upd("drdo_404", "https://www.drdo.gov.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%drdo.gov.in/drdo/careers%'")
+        upd("ncrtc_404", "https://ncrtc.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%ncrtc.in/career%'")
+        upd("gail_404", "https://gailonline.com/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%gailonline.com/crapplyinggail%'")
+        upd("upsc_404", "https://upsc.gov.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%upsconline.nic.in/upsc/otrp%'")
+        upd("navy_nic", "https://www.joinindiannavy.gov.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%joinindiannavy.nic.in%'")
+        upd("bpsc_nic", "https://bpsc.bihar.gov.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%bpsc.bih.nic.in%'")
+        upd("bel_aspx", "https://bel-india.in/", "LOWER(COALESCE(official_apply_url,'')) LIKE '%bel-india.in/careers.aspx%'")
+        upd("nabard_trim", "https://www.nabard.org/careers-notices1.aspx", "TRIM(COALESCE(official_apply_url,'')) = 'https://www.nabard.org'")
+        upd("dsssb_trim", "https://dsssb.delhi.gov.in/", "TRIM(COALESCE(official_apply_url,'')) = 'https://dsssb.delhi.gov.in'")
+        upd("upsssc_trim", "https://upsssc.gov.in/", "TRIM(COALESCE(official_apply_url,'')) = 'https://upsssc.gov.in'")
+        upd("ntpc_trim", "https://careers.ntpc.co.in/", "TRIM(COALESCE(official_apply_url,'')) = 'https://careers.ntpc.co.in'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
