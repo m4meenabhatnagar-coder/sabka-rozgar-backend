@@ -1359,32 +1359,46 @@ def increment_job_view(job_type: str, job_id: int):
 def fix_govt_job_urls():
     conn = get_db_connection()
     try:
-        is_pg = conn.__class__.__module__.startswith("psycopg2")
+        is_pg = conn.__class__.__module__.startswith("psycopg2") or hasattr(conn, "server_version")
         ph = "%s" if is_pg else "?"
         cur = conn.cursor()
 
-        def upd(target_url, cond_sql, params=()):
+        results = {}
+        errors = {}
+
+        def upd(key, target_url, cond_sql):
             sql = (
                 f"UPDATE govt_jobs SET "
                 f"official_apply_url = {ph}, "
                 f"official_notification_url = {ph} "
                 f"WHERE {cond_sql}"
             )
-            cur.execute(sql, (target_url, target_url) + tuple(params))
-            return getattr(cur, "rowcount", 0)
-
-        results = {}
+            try:
+                cur.execute(sql, (target_url, target_url))
+                rc = getattr(cur, "rowcount", 0)
+                results[key] = 0 if (rc is None or rc < 0) else int(rc)
+            except Exception as exc:
+                errors[key] = f"{type(exc).__name__}: {exc}"
+                results[key] = 0
+                if is_pg and hasattr(conn, "rollback"):
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
 
         # 1. Railway / RRB (excluding IBPS RRB & NTPC power)
-        results["ibps_rrb"] = upd(
+        upd(
+            "ibps_rrb",
             "https://www.ibps.in/",
-            "(LOWER(post_name) LIKE '%ibps%' OR LOWER(post_name) LIKE '%gramin bank%') AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbcdg%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbapply%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%indianrailways%')"
+            "(LOWER(COALESCE(post_name,'')) LIKE '%ibps%' OR LOWER(COALESCE(post_name,'')) LIKE '%gramin bank%') AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbcdg%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbapply%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%indianrailways%')"
         )
-        results["ntpc_power"] = upd(
+        upd(
+            "ntpc_power",
             "https://careers.ntpc.co.in/",
-            "LOWER(post_name) LIKE '%ntpc%' AND LOWER(post_name) NOT LIKE '%rrb%' AND LOWER(post_name) NOT LIKE '%railway%' AND LOWER(post_name) NOT LIKE '%under graduate%' AND LOWER(post_name) NOT LIKE '%undergraduate%' AND LOWER(post_name) NOT LIKE '%graduate level%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbcdg%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbapply%')"
+            "LOWER(COALESCE(post_name,'')) LIKE '%ntpc%' AND LOWER(COALESCE(post_name,'')) NOT LIKE '%rrb%' AND LOWER(COALESCE(post_name,'')) NOT LIKE '%railway%' AND LOWER(COALESCE(post_name,'')) NOT LIKE '%under graduate%' AND LOWER(COALESCE(post_name,'')) NOT LIKE '%undergraduate%' AND LOWER(COALESCE(post_name,'')) NOT LIKE '%graduate level%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbcdg%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbapply%')"
         )
-        results["rrb_ssl"] = upd(
+        upd(
+            "rrb_ssl",
             "https://www.rrbapply.gov.in/",
             "LOWER(COALESCE(official_apply_url,'')) LIKE '%rrbcdg.gov.in%' OR LOWER(COALESCE(official_apply_url,'')) LIKE '%indianrailways.gov.in%'"
         )
@@ -1392,35 +1406,42 @@ def fix_govt_job_urls():
         bad = "(COALESCE(official_apply_url,'') = '' OR LOWER(official_apply_url) LIKE '%ncs.gov.in/pages/search%' OR LOWER(official_apply_url) LIKE '%google.com/search%' OR LOWER(official_apply_url) LIKE '%india.gov.in%')"
 
         # 2. Banking
-        results["banking_rbi"] = upd("https://opportunities.rbi.org.in/", f"LOWER(post_name) LIKE '%rbi%' AND {bad}")
-        results["banking_nabard"] = upd("https://www.nabard.org/careers-notices1.aspx", f"LOWER(post_name) LIKE '%nabard%' AND {bad}")
-        results["banking_sbi"] = upd("https://sbi.co.in/web/careers", f"LOWER(post_name) LIKE '%sbi%' AND {bad}")
-        results["banking_ibps"] = upd("https://www.ibps.in/", f"(LOWER(post_name) LIKE '%ibps%' OR LOWER(post_name) LIKE '%gramin bank%') AND {bad}")
-        results["banking_other"] = upd("https://www.rbi.org.in/", f"(LOWER(COALESCE(category,'')) LIKE '%bank%' OR LOWER(post_name) LIKE '%bank%') AND {bad}")
+        upd("banking_rbi", "https://opportunities.rbi.org.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%rbi%' AND {bad}")
+        upd("banking_nabard", "https://www.nabard.org/careers-notices1.aspx", f"LOWER(COALESCE(post_name,'')) LIKE '%nabard%' AND {bad}")
+        upd("banking_sbi", "https://sbi.co.in/web/careers", f"LOWER(COALESCE(post_name,'')) LIKE '%sbi%' AND {bad}")
+        upd("banking_ibps", "https://www.ibps.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%ibps%' OR LOWER(COALESCE(post_name,'')) LIKE '%gramin bank%') AND {bad}")
+        upd("banking_other", "https://www.rbi.org.in/", f"(LOWER(COALESCE(category,'')) LIKE '%bank%' OR LOWER(COALESCE(post_name,'')) LIKE '%bank%') AND {bad}")
 
         # 3. Medical
-        results["medical_aiims"] = upd("https://www.aiimsexams.ac.in/", f"LOWER(post_name) LIKE '%aiims%' AND {bad}")
-        results["medical_esic"] = upd("https://www.esic.gov.in/recruitments", f"LOWER(post_name) LIKE '%esic%' AND {bad}")
-        results["medical_jipmer"] = upd("https://jipmer.edu.in/announcement/jobs", f"LOWER(post_name) LIKE '%jipmer%' AND {bad}")
-        results["medical_pgimer"] = upd("https://pgimer.edu.in/", f"LOWER(post_name) LIKE '%pgimer%' AND {bad}")
-        results["medical_nhm"] = upd("https://nhm.gov.in/", f"(LOWER(post_name) LIKE '%nhm%' OR LOWER(post_name) LIKE '%national health mission%') AND {bad}")
-        results["medical_other"] = upd("https://mohfw.gov.in/", f"(LOWER(COALESCE(category,'')) LIKE '%med%' OR LOWER(COALESCE(category,'')) LIKE '%health%' OR LOWER(post_name) LIKE '%hospital%' OR LOWER(post_name) LIKE '%medical officer%') AND {bad}")
+        upd("medical_aiims", "https://www.aiimsexams.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%aiims%' AND {bad}")
+        upd("medical_esic", "https://www.esic.gov.in/recruitments", f"LOWER(COALESCE(post_name,'')) LIKE '%esic%' AND {bad}")
+        upd("medical_jipmer", "https://jipmer.edu.in/announcement/jobs", f"LOWER(COALESCE(post_name,'')) LIKE '%jipmer%' AND {bad}")
+        upd("medical_pgimer", "https://pgimer.edu.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%pgimer%' AND {bad}")
+        upd("medical_nhm", "https://nhm.gov.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%nhm%' OR LOWER(COALESCE(post_name,'')) LIKE '%national health mission%') AND {bad}")
+        upd("medical_other", "https://mohfw.gov.in/", f"(LOWER(COALESCE(category,'')) LIKE '%med%' OR LOWER(COALESCE(category,'')) LIKE '%health%' OR LOWER(COALESCE(post_name,'')) LIKE '%hospital%' OR LOWER(COALESCE(post_name,'')) LIKE '%medical officer%') AND {bad}")
 
         # 4. Court
-        results["court_sci"] = upd("https://www.sci.gov.in/", f"(LOWER(post_name) LIKE '%supreme court%' OR LOWER(post_name) LIKE '%court%' OR LOWER(post_name) LIKE '%judiciary%') AND {bad}")
+        upd("court_sci", "https://www.sci.gov.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%supreme court%' OR LOWER(COALESCE(post_name,'')) LIKE '%court%' OR LOWER(COALESCE(post_name,'')) LIKE '%judiciary%') AND {bad}")
 
         # 5. Cross-matching & Central Govt
-        results["navy"] = upd("https://www.joinindiannavy.gov.in/", "LOWER(post_name) LIKE '%indian navy%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR " + bad + ")")
-        results["ssc"] = upd("https://ssc.gov.in/", "LOWER(post_name) LIKE '%ssc gd%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%upsssc%'")
-        results["ossc"] = upd("https://www.ossc.gov.in/", "LOWER(post_name) LIKE '%ossc%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR " + bad + ")")
-        results["central_fallback"] = upd("https://www.ncs.gov.in/", bad)
+        upd("navy", "https://www.joinindiannavy.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%indian navy%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR " + bad + ")")
+        upd("ssc", "https://ssc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%ssc gd%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%upsssc%'")
+        upd("ossc", "https://www.ossc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%ossc%' AND (LOWER(COALESCE(official_apply_url,'')) LIKE '%ssc.gov.in%' OR " + bad + ")")
+        upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
         conn.commit()
-        return {"status": "ok", "updated": results, "total_updated": sum(max(0, v) for v in results.values())}
+        return {
+            "status": "ok" if not errors else "partial",
+            "updated": results,
+            "errors": errors,
+            "total_updated": sum(results.values()),
+        }
     except Exception as exc:
         if hasattr(conn, "rollback"):
-            try: conn.rollback()
-            except Exception: pass
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         raise HTTPException(status_code=500, detail=f"URL fix failed: {type(exc).__name__}: {exc}")
     finally:
         conn.close()
