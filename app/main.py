@@ -1930,6 +1930,18 @@ def fix_govt_job_urls():
         upd("org_spices_board_ncs", "https://www.indianspices.com/", "LOWER(COALESCE(post_name,'')) LIKE 'spices board %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_mpeda_ncs", "https://mpeda.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mpeda %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 8y. Batch 8Y verified portals off generic ncs.gov.in
+        upd("org_iucte_ncs", "https://www.education.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'iucte %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_aic_stpinext_ncs", "https://stpi.in/", "LOWER(COALESCE(post_name,'')) LIKE 'aic stpinext %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_fremaa_ncs", "https://fremaa.assam.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'fremaa %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_amscl_ncs", "https://amscl.ap.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'amscl %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_apmdc_ncs", "https://apmdcl.com/", "LOWER(COALESCE(post_name,'')) LIKE 'apmdc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_cmd_kerala_ncs", "https://cmdkerala.net/", "LOWER(COALESCE(post_name,'')) LIKE 'cmd kerala %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ndsa_ncs", "https://ndsa.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ndsa %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ari_ncs", "https://aripune.org/", "LOWER(COALESCE(post_name,'')) LIKE 'ari %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_gbpnihe_ncs", "https://gbpihed.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'gbpnihe %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_adrde_ncs", "https://drdo.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'adrde %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
