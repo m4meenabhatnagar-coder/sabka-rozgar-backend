@@ -1545,6 +1545,13 @@ def fix_govt_job_urls():
         upd("org_ndvsu", "https://www.ndvsu.org/", "LOWER(COALESCE(post_name,'')) LIKE '%ndvsu%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_kgbv", "https://upbasiceduparishad.gov.in/", "(LOWER(COALESCE(post_name,'')) LIKE '%kgbv%' OR LOWER(COALESCE(post_name,'')) LIKE '%kasturba gandhi%') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 6i. Next verified orgs off generic ncs.gov.in
+        upd("org_sameer", "https://www.sameer.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%sameer%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ccrh", "https://www.ccrhindia.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%ccrh%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ipgmer", "https://www.ipgmer.gov.in/", "(LOWER(COALESCE(post_name,'')) LIKE '%ipgmer%' OR LOWER(COALESCE(post_name,'')) LIKE '%sskm%') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_slrc_assam", "https://assam.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%slrc assam%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ksfes", "https://ksp.karnataka.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%ksfes%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
