@@ -1831,6 +1831,12 @@ def fix_govt_job_urls():
         upd("org_iim_vizag_ncs", "https://www.iimv.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'iim visakhapatnam %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_nit_dgp_ncs", "https://nitdgp.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nit durgapur %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 8k. Batch 8K verified orgs off generic ncs.gov.in
+        upd("org_npc_india_ncs", "https://www.npcindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'npc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_upsc_epfo_ncs", "https://upsc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%upsc epfo%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_coast_guard_ncs", "https://joinindiancoastguard.cdac.in/", "(LOWER(COALESCE(post_name,'')) LIKE 'indian coast guard %' OR LOWER(COALESCE(post_name,'')) LIKE 'coast guard %') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_iim_cat_ncs", "https://iimcat.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'iim cat %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
