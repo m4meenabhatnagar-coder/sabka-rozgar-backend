@@ -77,6 +77,9 @@ def is_valid_job_or_exam(title: str, url: str = "") -> bool:
 def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/") -> Tuple[str, str]:
     _tl = (title or "").lower()
     _extra_map = [
+        (("manipur police", "manipur "), "Police", "https://manipurpolice.gov.in/"),
+        (("punjab police",), "Police", "https://www.punjabpolice.gov.in/"),
+        (("wbp ", "wb police", "west bengal police", "jail police"), "Police", "https://prb.wb.gov.in/"),
         (("uiic", "united india"), "Banking", "https://uiic.co.in/"),
         (("lic ", "niacl", "oicl"), "Banking", "https://licindia.in/careers"),
         (("income tax",), "Central Govt", "https://incometaxindia.gov.in/"),

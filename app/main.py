@@ -1509,6 +1509,14 @@ def fix_govt_job_urls():
         upd("edu_kea", "https://cetonline.karnataka.gov.in/kea/", f"(LOWER(COALESCE(post_name,'')) LIKE '%kea %' OR LOWER(COALESCE(post_name,'')) LIKE '%karnataka pu%') AND {edu_cond}")
         upd("edu_ugc", "https://www.ugc.gov.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%iit %' OR LOWER(COALESCE(post_name,'')) LIKE '%iiit %' OR LOWER(COALESCE(post_name,'')) LIKE '%nit %' OR LOWER(COALESCE(post_name,'')) LIKE '%vidyapith%' OR LOWER(COALESCE(post_name,'')) LIKE '%university%') AND {edu_cond}")
 
+        # 6f. Police, Court & Teaching rows trapped on ncs.gov.in
+        ncs_cond = "LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'"
+        upd("pol_manipur", "https://manipurpolice.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%manipur%' AND {ncs_cond}")
+        upd("pol_punjab", "https://www.punjabpolice.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%punjab police%' AND {ncs_cond}")
+        upd("pol_wbp", "https://prb.wb.gov.in/", f"(LOWER(COALESCE(post_name,'')) LIKE '%wbp%' OR LOWER(COALESCE(post_name,'')) LIKE '%wb police%' OR LOWER(COALESCE(post_name,'')) LIKE '%west bengal police%' OR LOWER(COALESCE(post_name,'')) LIKE '%jail police%') AND {ncs_cond}")
+        upd("court_hc", "https://districts.ecourts.gov.in/", f"LOWER(COALESCE(category,'')) LIKE '%court%' AND {ncs_cond}")
+        upd("teach_left", "https://www.ugc.gov.in/", f"LOWER(COALESCE(category,'')) LIKE '%teach%' AND {ncs_cond}")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
