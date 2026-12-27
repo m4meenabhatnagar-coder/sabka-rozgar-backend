@@ -1517,6 +1517,22 @@ def fix_govt_job_urls():
         upd("court_hc", "https://districts.ecourts.gov.in/", f"LOWER(COALESCE(category,'')) LIKE '%court%' AND {ncs_cond}")
         upd("teach_left", "https://www.ugc.gov.in/", f"LOWER(COALESCE(category,'')) LIKE '%teach%' AND {ncs_cond}")
 
+        # 6g. Remaining high-frequency orgs from NCS audit
+        ncs_c = "LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'"
+        upd("org_jkssb", "https://jkssb.nic.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%jkssb%' AND {ncs_c}")
+        upd("org_mhc", "https://www.mhc.tn.gov.in/recruitment/", f"LOWER(COALESCE(post_name,'')) LIKE 'mhc %' AND {ncs_c}")
+        upd("org_grse", "https://grse.in/careers/", f"LOWER(COALESCE(post_name,'')) LIKE '%grse%' AND {ncs_c}")
+        upd("org_iisc", "https://iisc.ac.in/careers/", f"LOWER(COALESCE(post_name,'')) LIKE '%iisc%' AND {ncs_c}")
+        upd("org_tmc", "https://tmc.gov.in/m_events/Events/JobVacancies", f"LOWER(COALESCE(post_name,'')) LIKE 'tmc %' AND {ncs_c}")
+        upd("org_kgmu", "https://www.kgmu.org/", f"LOWER(COALESCE(post_name,'')) LIKE '%kgmu%' AND {ncs_c}")
+        upd("org_kpesrb", "https://kpesrb.kerala.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%kpesrb%' AND {ncs_c}")
+        upd("org_cusb", "https://www.cusb.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%cusb%' AND {ncs_c}")
+        upd("org_iust", "https://www.iust.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%iust%' AND {ncs_c}")
+        upd("org_mgu", "https://www.mgu.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE 'mgu %' AND {ncs_c}")
+        upd("org_srtmun", "https://srtmun.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%srtmun%' AND {ncs_c}")
+        upd("org_npc", "https://www.npcindia.gov.in/", f"LOWER(COALESCE(post_name,'')) LIKE 'npc %' AND {ncs_c}")
+        upd("org_cihts", "https://www.cihts.ac.in/", f"LOWER(COALESCE(post_name,'')) LIKE '%cihts%' AND {ncs_c}")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
