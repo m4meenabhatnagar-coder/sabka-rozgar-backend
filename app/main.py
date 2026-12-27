@@ -1702,6 +1702,11 @@ def fix_govt_job_urls():
         upd("org_barc_ncs", "https://www.barc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%barc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_tn_forest_cuddalore_ncs", "https://www.forests.tn.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%cuddalore forest%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 7l. Batch 7L verified orgs off generic ncs.gov.in
+        upd("org_uoh_ncs", "https://uohyd.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'uoh %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_cdb_ncs", "https://www.coconutboard.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%coconut development board%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nbems_ncs", "https://natboard.edu.in/", "LOWER(COALESCE(post_name,'')) LIKE '%nbems%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
