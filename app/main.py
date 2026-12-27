@@ -1577,6 +1577,17 @@ def fix_govt_job_urls():
         upd("org_cmho_ncs", "https://nhm.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%cmho %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_pu_ncs", "https://www.ugc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%pu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 6m. Batch 6M verified orgs off generic ncs.gov.in
+        upd("org_actrec", "https://tmc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%actrec%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_psssb", "https://sssb.punjab.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%psssb%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_irel", "https://www.irel.co.in/", "LOWER(COALESCE(post_name,'')) LIKE '%irel%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_trai", "https://www.trai.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%trai%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_iift", "https://www.iift.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE '%iift%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ka_forest", "https://aranya.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%karnataka forest%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dbatu", "https://dbatu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE '%dbatu%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_pcimh_ncs", "https://pcimh.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%pcimh%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mahsul", "https://maharashtra.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%mahsul%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
