@@ -4,3 +4,20 @@ __pycache__/
 *.db
 .env
 venv/
+
+# Local agent artifacts, logs, backups & SQLite WAL/SHM
+_backups/
+logs/
+*.log
+*.db-shm
+*.db-wal
+*.db-journal
+sent_urls.txt
+url_audit_report.txt
+PROJECT_STATE.json
+_run_agent_once.py
+_sync_exams.py
+_sync_real_companies.py
+auto_sync_jobs.ps1
+check_status.py
+run_continuous_job_agent.ps1
