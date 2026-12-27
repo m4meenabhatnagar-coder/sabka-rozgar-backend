@@ -1748,6 +1748,11 @@ def fix_govt_job_urls():
         # 7v. Batch 7V verified orgs off generic ncs.gov.in
         upd("org_cnlu_patna_ncs", "https://cnlu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cnlu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 7w. Batch 7W verified orgs off generic ncs.gov.in
+        upd("org_iim_mumbai_ncs", "https://iimmumbai.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'iim mumbai %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mnnit_ncs", "https://www.mnnit.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mnnit %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_niper_hyd_ncs", "https://www.niperhyd.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'niper hyderabad %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
