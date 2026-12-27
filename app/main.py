@@ -1795,6 +1795,12 @@ def fix_govt_job_urls():
         upd("org_ipa_ncs", "https://www.ipa.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ipa %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_icf_ncs", "https://pb.icf.gov.in/", "(LOWER(COALESCE(post_name,'')) LIKE '%integral coach factory%' OR LOWER(COALESCE(post_name,'')) LIKE 'icf %') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 8e. Batch 8E verified orgs off generic ncs.gov.in
+        upd("org_nsc_ncs", "https://www.indiaseeds.com/", "(LOWER(COALESCE(post_name,'')) LIKE 'nscl %' OR LOWER(COALESCE(post_name,'')) LIKE '%national seeds corporation%') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rlbcau_ncs", "https://rlbcau.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE '%rlbcau%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nit_meghalaya_ncs", "https://www.nitm.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE '%nit meghalaya%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bhu_ncs", "https://www.bhu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bhu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
