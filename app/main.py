@@ -2062,6 +2062,10 @@ def fix_govt_job_urls():
         upd("org_dist_theni_ncs", "https://theni.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'theni %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_pcimh_any_ncs", "https://pcimh.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%pcim&h%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9o. Batch 9O Income Tax & Durgapur SDO off NCS
+        upd("org_income_tax_any_ncs", "https://www.incometax.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%income tax%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_durgapur_sdo_ncs", "https://paschimbardhaman.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%durgapur sdo%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
