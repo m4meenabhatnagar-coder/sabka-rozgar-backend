@@ -2327,6 +2327,12 @@ def fix_govt_job_urls():
         upd("org_jaipur_police_11a_ncs", "https://police.rajasthan.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'jaipur police%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_wccb_11a_ncs", "https://wccb.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'wccb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_upbocw_11a_ncs", "https://www.upbocw.in/", "LOWER(COALESCE(post_name,'')) LIKE 'upbocw %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
+        # 11b. Batch 11B
+        upd("org_bsbb_11b_ncs", "https://brahmaputraboard.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bsbb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rlac_11b_ncs", "https://rlacollege.edu.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rlac %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dop_gnctd_11b_ncs", "https://prosecution.delhi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dop, gnctd%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_hri_11b_ncs", "https://www.hri.res.in/", "LOWER(COALESCE(post_name,'')) LIKE 'hri %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_bcas_10z_ncs", "https://www.bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
 
