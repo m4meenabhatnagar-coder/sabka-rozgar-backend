@@ -2289,6 +2289,16 @@ def fix_govt_job_urls():
         upd("org_tgprb_10v_ncs", "https://www.tgprb.in/", "LOWER(COALESCE(post_name,'')) LIKE 'telangana police%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_nihe_10v_ncs", "https://nihe.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nihe %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10w. Batch 10W
+        upd("org_incometax_10w_ncs", "https://incometaxindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'income tax%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dbt_10w_ncs", "https://dbtindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'department of biotechnology%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_upsc_epfo_10w_ncs", "https://www.upsc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'upsc epfo%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rgi_10w_ncs", "https://censusindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rgi %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_fsm_10w_ncs", "https://www.fsm.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'fsm %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_alu_jaipur_10w_ncs", "https://www.alu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'alu jaipur%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nsb_10w_ncs", "https://nsb.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nsb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_csrti_10w_ncs", "https://csrtimys.res.in/", "LOWER(COALESCE(post_name,'')) LIKE 'csr&ti%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
 
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
