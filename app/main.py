@@ -2341,6 +2341,12 @@ def fix_govt_job_urls():
         upd("org_cari_11c_ncs", "https://ccras.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cari %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_rari_11c_ncs", "https://ccras.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rari %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_rltri_11c_ncs", "https://rltri.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rltri %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
+        # 11d. Batch 11D
+        upd("org_bhavini_11d_ncs", "https://bhavini.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bhavini %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bbose_11d_ncs", "https://bbose.org/", "LOWER(COALESCE(post_name,'')) LIKE 'bbose %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ntet_nagaland_11d_ncs", "https://scert.nagaland.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ntet nagaland%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rrih_11d_ncs", "https://www.ccras.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rrih %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_bcas_10z_ncs", "https://www.bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
 
