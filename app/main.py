@@ -2014,6 +2014,9 @@ def fix_govt_job_urls():
         upd("org_cgssb_ncs", "https://cgssb.cg.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cgssb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_jk_admin_ncs", "https://jk.gov.in/", "(LOWER(COALESCE(post_name,'')) LIKE 'jk %' OR LOWER(COALESCE(post_name,'')) LIKE 'j&k %') AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9h. Batch 9H verified district portal off generic ncs.gov.in
+        upd("org_dist_mahabubnagar_ncs", "https://mahabubnagar.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mahabubnagar %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
