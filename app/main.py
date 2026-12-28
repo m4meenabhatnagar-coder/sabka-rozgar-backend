@@ -2085,6 +2085,12 @@ def fix_govt_job_urls():
         upd("org_andaman_ncs", "https://www.andaman.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'andaman %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_dsci_ncs", "https://www.dsci.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dsci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9s. Batch 9S NEIGRIHMS, NAU, OPTCL & IPGCL off NCS
+        upd("org_neigrihms_ncs", "https://neigrihms.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'neigrihms %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nau_ncs", "https://nau.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nau %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_optcl_ncs", "https://optcl.co.in/", "LOWER(COALESCE(post_name,'')) LIKE 'optcl %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ipgcl_ncs", "https://ipgcl-ppcl.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ipgcl %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
