@@ -2314,6 +2314,13 @@ def fix_govt_job_urls():
         upd("org_coa_pasighat_10y_ncs", "https://www.coa.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'coa pasighat%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_dme_ap_10y_ncs", "https://dme.ap.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dme ap%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10z. Batch 10Z
+        upd("org_dmu_10z_ncs", "https://dmu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dmu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nise_10z_ncs", "https://nise.res.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nise %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_concor_10z_ncs", "https://concorindia.co.in/", "LOWER(COALESCE(post_name,'')) LIKE 'concor %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ppvfra_10z_ncs", "https://plantauthority.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ppv&fra %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bcas_10z_ncs", "https://www.bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
 
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
