@@ -2166,6 +2166,15 @@ def fix_govt_job_urls():
         upd("org_mamc_10f_ncs", "https://mamc.delhi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mamc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_hci_10f_ncs", "https://www.hciindia.com/", "LOWER(COALESCE(post_name,'')) LIKE 'hci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10g. Batch 10G DRSC Medak, ZP Parbhani, RTA Medak, DME Kerala, ASBB, Kanniyakumari, RGI off NCS
+        upd("org_drsc_medak_10g_ncs", "https://medak.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%drsc medak%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_zp_parbhani_10g_ncs", "https://parbhani.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%zilla parishad parbhani%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rta_medak_10g_ncs", "https://www.transport.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%rta medak%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dme_kerala_10g_ncs", "https://dme.kerala.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%dme kerala%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_asbb_10g_ncs", "https://asbb.assam.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'asbb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_kanniyakumari_10g_ncs", "https://kanniyakumari.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%kanniyakumari district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rgi_10g_ncs", "https://censusindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rgi %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
