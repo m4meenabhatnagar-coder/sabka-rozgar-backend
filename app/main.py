@@ -2077,6 +2077,14 @@ def fix_govt_job_urls():
         upd("org_uok_ncs", "https://www.keralauniversity.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'uok %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_hyu_ncs", "https://uohyd.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'hyu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9r. Batch 9R NDMA, BRIC-IBSD, IBSD, CLUJ, Andaman & DSCI off NCS
+        upd("org_ndma_ncs", "https://ndma.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ndma %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bric_ibsd_ncs", "https://ibsd.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bric-ibsd %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ibsd_ncs", "https://ibsd.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ibsd %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_cluj_ncs", "https://clujammu.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cluj %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_andaman_ncs", "https://www.andaman.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'andaman %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dsci_ncs", "https://www.dsci.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dsci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
