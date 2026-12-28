@@ -2155,6 +2155,17 @@ def fix_govt_job_urls():
         upd("org_haryana_pwd_10e_ncs", "https://pwd.haryana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%haryana pwd%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_lbsnaa_10e_ncs", "https://www.lbsnaa.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'lbsnaa %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10f. Batch 10F NSUT, VPCI, Lateri, Sangareddy, Nagapattinam, UKPCB, Hyd Courts, MAMC, HCI off NCS
+        upd("org_nsut_10f_ncs", "https://www.nsut.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nsut %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_vpci_10f_ncs", "https://www.vpci.org.in/", "LOWER(COALESCE(post_name,'')) LIKE 'vpci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_lateri_10f_ncs", "https://vidisha.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%nagar parishad lateri%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_sangareddy_10f_ncs", "https://sangareddy.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%sangareddy district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nagapattinam_10f_ncs", "https://nagapattinam.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%nagapattinam district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ukpcb_10f_ncs", "https://ueppcb.uk.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ukpcb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_hyd_courts_10f_ncs", "https://districts.ecourts.gov.in/hyderabad", "LOWER(COALESCE(post_name,'')) LIKE '%sessions judge, hyderabad%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mamc_10f_ncs", "https://mamc.delhi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mamc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_hci_10f_ncs", "https://www.hciindia.com/", "LOWER(COALESCE(post_name,'')) LIKE 'hci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
