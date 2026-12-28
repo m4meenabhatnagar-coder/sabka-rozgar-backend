@@ -2184,6 +2184,15 @@ def fix_govt_job_urls():
         upd("org_lhmc_10i_ncs", "https://lhmc-delhi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'lhmc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_zp_munger_10i_ncs", "https://munger.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%zila parishad munger%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10j. Batch 10J high-count orgs & central bodies off NCS
+        upd("org_npc_10j_ncs", "https://www.npcil.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'npc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_aps_10j_ncs", "https://www.awesindia.com/", "LOWER(COALESCE(post_name,'')) LIKE 'aps %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_upsc_10j_ncs", "https://upsc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'upsc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_incometax_10j_ncs", "https://incometaxindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%income tax%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_ndfdc_10j_ncs", "https://ndfdc.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ndfdc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dbt_10j_ncs", "https://dbtindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%department of biotechnology%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rgi_10j_ncs", "https://censusindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'rgi %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
