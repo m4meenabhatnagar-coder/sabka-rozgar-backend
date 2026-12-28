@@ -2127,6 +2127,9 @@ def fix_govt_job_urls():
         # 10b. Batch 10B Hanumakonda off NCS
         upd("org_hanumakonda_ncs", "https://hanumakonda.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'hanumakonda %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10c. Batch 10C GGSGH off NCS
+        upd("org_ggsgh_ncs", "https://health.delhi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ggsgh %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
