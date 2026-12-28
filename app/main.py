@@ -2213,6 +2213,11 @@ def fix_govt_job_urls():
         upd("org_gsstfdcl_10m_ncs", "https://gujarat.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'gsstfdcl %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_avfu_10m_ncs", "https://tanuvas.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'avfu %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 10n. Batch 10N clean central/state portals off NCS
+        upd("org_bsnl_10n_ncs", "https://www.bsnl.co.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bsnl %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_htet_10n_ncs", "https://bseh.org.in/", "LOWER(COALESCE(post_name,'')) LIKE 'htet %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_aud_10n_ncs", "https://aud.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'aud %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
