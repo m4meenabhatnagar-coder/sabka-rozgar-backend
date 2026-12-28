@@ -1942,6 +1942,17 @@ def fix_govt_job_urls():
         upd("org_gbpnihe_ncs", "https://gbpihed.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'gbpnihe %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_adrde_ncs", "https://drdo.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'adrde %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 8z. Batch 8Z high-yield portals off generic ncs.gov.in
+        upd("org_pjtau_ncs", "https://www.pjtsau.edu.in/", "LOWER(COALESCE(post_name,'')) LIKE 'pjtau %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_npc_prefix_ncs", "https://www.npcindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'npc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_kpesrb_ncs", "https://cetonline.karnataka.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'kpesrb %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nims_ncs", "https://nims.edu.in/", "LOWER(COALESCE(post_name,'')) LIKE 'nims %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_uas_ncs", "https://uasbangalore.edu.in/", "LOWER(COALESCE(post_name,'')) LIKE 'uas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mppsc_ncs", "https://mppsc.mp.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mppsc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_echs_ncs", "https://www.echs.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'echs %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_upmrc_ncs", "https://lmrc.com/", "LOWER(COALESCE(post_name,'')) LIKE 'upmrc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bpsc_ncs", "https://www.bpsc.bih.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bpsc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
