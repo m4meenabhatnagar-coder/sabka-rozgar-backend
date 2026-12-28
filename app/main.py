@@ -2110,6 +2110,10 @@ def fix_govt_job_urls():
         upd("org_wcd_bemetara_ncs", "https://bemetara.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%bemetara%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_kancheepuram_rdpr_ncs", "https://kancheepuram.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%kancheepuram rural development%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9x. Batch 9X FSEZ & MCD off NCS
+        upd("org_fsez_ncs", "https://fsez.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'fsez %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mcd_ncs", "https://mcdonline.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mcd %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
