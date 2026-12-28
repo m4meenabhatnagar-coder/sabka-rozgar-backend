@@ -2392,6 +2392,14 @@ def fix_govt_job_urls():
         upd("org_ghatanji_11j_ncs", "https://yavatmal.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'ghatanji district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_umarkhed_11j_ncs", "https://yavatmal.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'umarkhed district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_renapur_11j_ncs", "https://latur.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'taluka selection committee renapur%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
+        # 11k. Batch 11K (exact ID sweep)
+        upd("org_incometax_11k_id", "https://incometaxindia.gov.in/", "id = 3000 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dbt_11k_id", "https://dbtindia.gov.in/", "id = 2790 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_upsc_epfo_11k_id", "https://upsc.gov.in/", "id IN (2692, 2660) AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_rgi_orgi_11k_id", "https://censusindia.gov.in/", "id IN (2009, 1199) AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_nbt_11k_id", "https://www.nbtindia.gov.in/", "id = 1396 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bcas_11k_id", "https://bcasindia.gov.in/", "id = 474 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_bcas_10z_ncs", "https://www.bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
 
