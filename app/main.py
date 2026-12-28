@@ -2366,6 +2366,13 @@ def fix_govt_job_urls():
         upd("org_mumbai_suburban_11f_ncs", "https://mumbaisuburban.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'mumbai suburban district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_wanaparthy_11f_ncs", "https://wanaparthy.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'wanaparthy district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_vellore_11f_ncs", "https://vellore.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'vellore district%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
+        # 11g. Batch 11G
+        upd("org_dbt_11g_ncs", "https://dbtindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'department of biotechnology%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dyas_11g_ncs", "https://yas.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'dyas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_kaim_11g_ncs", "https://kaim.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'kaim %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_div_comm_amravati_11g_ncs", "https://amravati.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'divisional commissioner office amravati%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_gec_tcr_11g_ncs", "https://gectcr.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'gec tcr%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_bcas_10z_ncs", "https://www.bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
 
