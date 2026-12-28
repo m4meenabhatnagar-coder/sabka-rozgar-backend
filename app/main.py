@@ -2100,6 +2100,9 @@ def fix_govt_job_urls():
         upd("org_iari_ncs", "https://www.iari.res.in/", "LOWER(COALESCE(post_name,'')) LIKE 'iari %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_upsc_retry_ncs", "https://upsc.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'upsc %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9v. Batch 9V WCD&SC Mancherial off NCS
+        upd("org_wcdsc_mancherial_ncs", "https://mancherial.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%wcd&sc mancherial%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
