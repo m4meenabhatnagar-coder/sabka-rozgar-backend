@@ -2103,6 +2103,13 @@ def fix_govt_job_urls():
         # 9v. Batch 9V WCD&SC Mancherial off NCS
         upd("org_wcdsc_mancherial_ncs", "https://mancherial.telangana.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%wcd&sc mancherial%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9w. Batch 9W DBT, Porahat Forest, MH Cultural, WCD Bemetara & Kancheepuram RDPR off NCS
+        upd("org_dbt_india_ncs", "https://dbtindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%department of biotechnology%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_porahat_forest_ncs", "https://forest.jharkhand.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%porahat forest division%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_mh_cultural_affairs_ncs", "https://cultural.maharashtra.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%maharashtra cultural affairs department%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_wcd_bemetara_ncs", "https://bemetara.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE '%bemetara%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_kancheepuram_rdpr_ncs", "https://kancheepuram.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%kancheepuram rural development%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
