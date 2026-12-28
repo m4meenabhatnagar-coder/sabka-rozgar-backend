@@ -2233,10 +2233,6 @@ def fix_govt_job_urls():
         upd("org_cbi_suaps_10q_ncs", "https://cbi.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cbi-suaps%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_gims_10q_ncs", "https://www.gims.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'gims %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
-        # 10r. Batch 10R exact ID-based routing (zero guesswork)
-        upd("org_npc_10r_id", "https://www.npcindia.gov.in/", "id IN (3116, 2752) AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
-        upd("org_incometax_10r_id", "https://incometaxindia.gov.in/", "id = 3000 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
-        upd("org_dbt_10r_id", "https://dbtindia.gov.in/", "id = 2790 AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
