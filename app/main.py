@@ -766,8 +766,30 @@ def get_me(current_user: dict = Depends(get_current_user)):
 
 # ==================== JOBS & EXAMS ENDPOINTS ====================
 
+def _is_govt_expired(row_dict: dict, today_str: str) -> bool:
+    label = f"{row_dict.get('post_name') or ''} {row_dict.get('title') or ''}".lower()
+    if any(k in label for k in ("result", "answer key", "admit card", "hall ticket", "score card", "cut off")):
+        return False
+    raw = str(row_dict.get("application_last_date") or "").strip()
+    if not raw:
+        return False
+    # Normalize YYYY-MM-DD or DD/MM/YYYY
+    iso = ""
+    if len(raw) >= 10 and raw[4] == "-" and raw[7] == "-":
+        iso = raw[:10]
+    elif len(raw) >= 10 and raw[2] == "/" and raw[5] == "/":
+        parts = raw[:10].split("/")
+        if len(parts[2]) == 4:
+            iso = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+    if not iso:
+        return False
+    return iso < today_str
+
+
 @app.get("/api/v1/jobs/govt")
-def get_govt_jobs(category: str = ""):
+def get_govt_jobs(category: str = "", include_expired: bool = False):
+    from datetime import datetime, timezone, timedelta
+    today_ist = (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
     conn = get_conn()
     try:
         if category:
@@ -784,6 +806,8 @@ def get_govt_jobs(category: str = ""):
             d = dict(r)
             d["title"] = d["post_name"]
             d["official_url"] = d["official_apply_url"]
+            if not include_expired and _is_govt_expired(d, today_ist):
+                continue
             result.append(d)
         return {"items": result, "total": len(result)}
     finally:
@@ -791,7 +815,7 @@ def get_govt_jobs(category: str = ""):
 
 
 @app.get("/api/v1/jobs/private")
-def get_private_jobs(location: str = ""):
+def get_private_jobs(location: str = "", dedup: bool = True):
     conn = get_conn()
     try:
         sql = """
@@ -807,9 +831,19 @@ def get_private_jobs(location: str = ""):
         sql += " ORDER BY p.id DESC"
         rows = conn.execute(sql, params).fetchall()
         result = []
+        seen = set()
         for r in rows:
             d = dict(r)
-            d["department"] = f"{d.get('company_name') or 'Verified Company'} â€¢ {d['location']}"
+            if dedup:
+                key = (
+                    " ".join(str(d.get("title") or "").lower().split()),
+                    " ".join(str(d.get("company_name") or "").lower().split()),
+                    " ".join(str(d.get("location") or "").lower().split()),
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+            d["department"] = f"{d.get('company_name') or 'Verified Company'} • {d['location']}"
             result.append(d)
         return {"items": result, "total": len(result)}
     finally:
