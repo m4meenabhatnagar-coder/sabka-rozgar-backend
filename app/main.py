@@ -2002,6 +2002,13 @@ def fix_govt_job_urls():
         upd("org_dist_bahraich_ncs", "https://bahraich.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%bahraich%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
         upd("org_dist_east_singhbhum_ncs", "https://jamshedpur.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE '%east singhbhum%' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
 
+        # 9f. Batch 9F verified portals off generic ncs.gov.in
+        upd("org_kvs_ncs", "https://kvsangathan.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'kv %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_cci_ncs", "https://www.cci.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'cci %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_skims_ncs", "https://www.skims.ac.in/", "LOWER(COALESCE(post_name,'')) LIKE 'skims %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_bcas_ncs", "https://bcasindia.gov.in/", "LOWER(COALESCE(post_name,'')) LIKE 'bcas %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+        upd("org_dist_lucknow_ncs", "https://lucknow.nic.in/", "LOWER(COALESCE(post_name,'')) LIKE 'lucknow %' AND LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'")
+
         # 7. Remaining bad/empty only (preserve already-routed ncs.gov.in rows)
         upd("central_fallback", "https://www.ncs.gov.in/", bad)
 
