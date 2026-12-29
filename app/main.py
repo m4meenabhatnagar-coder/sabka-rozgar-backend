@@ -458,6 +458,32 @@ async def _periodic_ai_agent_loop():
         await asyncio.sleep(6 * 3600)
 
 
+
+# === FINAL_NCS_FALLBACK_CLEANUP ===
+def _clean_non_ncs_links(conn):
+    try:
+        conn.execute("""
+            UPDATE govt_jobs
+            SET
+                official_apply_url = CASE
+                    WHEN LOWER(COALESCE(official_apply_url,'')) LIKE '%ncs.gov.in%'
+                         AND LOWER(COALESCE(post_name,'') || ' ' || COALESCE(department,'') || ' ' || COALESCE(verified_source,'')) NOT LIKE '%ncs%'
+                         AND LOWER(COALESCE(post_name,'') || ' ' || COALESCE(department,'')) NOT LIKE '%national career service%'
+                    THEN ''
+                    ELSE official_apply_url
+                END,
+                official_notification_url = CASE
+                    WHEN LOWER(COALESCE(official_notification_url,'')) LIKE '%ncs.gov.in%'
+                         AND LOWER(COALESCE(post_name,'') || ' ' || COALESCE(department,'') || ' ' || COALESCE(verified_source,'')) NOT LIKE '%ncs%'
+                         AND LOWER(COALESCE(post_name,'') || ' ' || COALESCE(department,'')) NOT LIKE '%national career service%'
+                    THEN ''
+                    ELSE official_notification_url
+                END
+        """)
+        conn.commit()
+    except Exception:
+        pass
+
 @app.on_event("startup")
 async def _startup_ai_job_agent():
     asyncio.create_task(_periodic_ai_agent_loop())
