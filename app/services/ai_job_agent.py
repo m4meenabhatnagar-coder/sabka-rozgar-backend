@@ -27,11 +27,11 @@ TRUSTED_GOV_DOMAINS = (
 )
 
 OFFICIAL_FEEDS = [
-    {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt"},
+    {"source": "National Career Service (NCS Govt of India)", "url": "https://www.ncs.gov.in/_layouts/15/ncsp/RSSFeed.aspx", "fallback_apply": "", "category": "Central Govt"},
     {"source": "Union Public Service Commission (UPSC)", "url": "https://upsc.gov.in/rss.xml", "fallback_apply": "https://upsc.gov.in/", "category": "UPSC"},
-    {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
-    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
-    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "https://www.ncs.gov.in/", "category": "Central Govt", "paged": True},
+    {"source": "All-India Govt Jobs Feed", "url": "https://www.freejobalert.com/feed/", "fallback_apply": "", "category": "Central Govt", "paged": True},
+    {"source": "Sarkari Recruitment Portal Feed", "url": "https://www.sarkariresult.com/feed/", "fallback_apply": "", "category": "Central Govt", "paged": True},
+    {"source": "Rojgar Result Recruitment Feed", "url": "https://www.rojgarresult.com/feed/", "fallback_apply": "", "category": "Central Govt", "paged": True},
 ]
 
 CURATED_DIRECT_PORTAL_UPDATES = [
@@ -74,7 +74,7 @@ def is_valid_job_or_exam(title: str, url: str = "") -> bool:
     return any(good in t for good in JOB_KEYWORDS)
 
 
-def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "https://www.ncs.gov.in/") -> Tuple[str, str]:
+def classify_department_and_portal(title: str, default_cat: str = "Central Govt", default_url: str = "") -> Tuple[str, str]:
     _tl = (title or "").lower()
     _extra_map = [
         (("manipur police", "manipur "), "Police", "https://manipurpolice.gov.in/"),
