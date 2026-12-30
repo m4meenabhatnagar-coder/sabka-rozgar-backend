@@ -486,6 +486,13 @@ def _clean_non_ncs_links(conn):
 
 @app.on_event("startup")
 async def _startup_ai_job_agent():
+    try:
+        _c = sqlite3.connect(DB_PATH)
+        _clean_non_ncs_links(_c)
+        _c.close()
+    except Exception:
+        pass
+
     asyncio.create_task(_periodic_ai_agent_loop())
 
 
